@@ -32,7 +32,7 @@ publish_apk() {
   echo "Private output: $output_apk"
   echo
   echo "[1] Install APK"
-  echo "[2] Open Download Folder"
+  echo "[2] Save APK to Download Folder"
   echo "[0] Return"
   read -r -p "Select an option: " choice
   case "$choice" in
@@ -44,11 +44,15 @@ publish_apk() {
       fi
       ;;
     2)
-      if [ -d "$download_dir" ]; then
-        termux-open "$download_dir" || echo "Folder: $download_dir"
+      mkdir -p "$download_dir" || { echo "[ERROR] Could not create Download folder."; pause; return 1; }
+      download_apk="$download_dir/$(basename "$output_apk")"
+      if cp -f "$output_apk" "$download_apk" && [ -s "$download_apk" ]; then
+        echo "[SUCCESS] APK saved to phone Downloads:"
+        echo "  Download/AI-Studio-App-Builder/$(basename "$output_apk")"
       else
-        echo "Enable shared storage first: termux-setup-storage"
+        echo "[ERROR] APK copy failed. Check shared-storage permission."
       fi
+      pause
       ;;
     *) ;;
   esac
