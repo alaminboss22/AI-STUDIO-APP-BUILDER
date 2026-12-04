@@ -5,9 +5,39 @@ get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null ||
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
   echo "Projects in workspace:"
-  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
-  read -r -p "Enter project directory path: " PROJECT
-  [ -d "$PROJECT" ] || { echo "Project directory not found."; return 1; }
+  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
+  printf '\\033[1;36mEnter project folder path OR ZIP file path: \\033[0m'
+  read -r PROJECT
+  [ -n "$PROJECT" ] || { echo "[ERROR] No project path entered."; return 1; }
+  PROJECT="${PROJECT/#\\~/$HOME}"
+  if [[ "$PROJECT" != /* ]]; then PROJECT="$PWD/$PROJECT"; fi
+
+  if [[ "$PROJECT" == *.zip || "$PROJECT" == *.ZIP ]]; then
+    [ -f "$PROJECT" ] || { echo "[ERROR] ZIP file not found: $PROJECT"; return 1; }
+    command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; return 1; }
+    local zip_file="$PROJECT" base dest entry
+    base="$(basename "$zip_file")"
+    base="${base%.[Zz][Ii][Pp]}"
+    base="$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')"
+    [ -n "$base" ] || base="ImportedProject"
+    dest="$ROOT/projects/$base"
+    [ ! -e "$dest" ] || { echo "[ERROR] Project folder already exists: $dest"; echo "Existing files were preserved. Rename the ZIP or remove/rename the imported folder yourself."; return 1; }
+    while IFS= read -r entry; do
+      case "$entry" in
+        /*|../*|*/../*|*/..|..|*\\*) echo "[ERROR] Unsafe ZIP entry rejected: $entry"; return 1 ;;
+      esac
+    done < <(unzip -Z1 "$zip_file") || { echo "[ERROR] Could not read ZIP contents."; return 1; }
+    mkdir -p "$dest"
+    if ! unzip -q "$zip_file" -d "$dest"; then
+      echo "[ERROR] ZIP extraction failed. Removing only this newly created import folder."
+      rm -rf "$dest"
+      return 1
+    fi
+    echo "[SUCCESS] ZIP automatically extracted to: $dest"
+    echo "[INFO] Continuing with the selected build menu..."
+    PROJECT="$dest"
+  fi
+  [ -d "$PROJECT" ] || { echo "[ERROR] Project directory not found: $PROJECT"; return 1; }
   PROJECT="$(cd "$PROJECT" && pwd)"
 }
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
