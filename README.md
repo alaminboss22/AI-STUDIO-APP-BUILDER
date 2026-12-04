@@ -131,7 +131,7 @@ $HOME/storage/downloads/AI-Studio-App-Builder/
 When the build finishes, the Builder displays:
 
 - `[1] Install APK` — opens Android's package installer for the generated APK.
-- `[2] Open Download Folder` — opens the APK folder so the user can find, share, or install it later.
+- `[2] Save APK to Download Folder` — copies the generated APK into the phone's Downloads folder again and confirms the saved path.
 - `[0] Return` — returns to the Builder menu.
 
 If shared Downloads is not available, enable Termux storage permission once:
