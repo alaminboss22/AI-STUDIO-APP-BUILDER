@@ -6,6 +6,28 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন ও যাচাই করার টুল।**
 
+## Termux Storage Permission (Important for ZIP Import)
+
+Before importing a project ZIP from Android Downloads, run:
+
+```bash
+termux-setup-storage
+```
+
+When Android asks for permission, tap **Allow**. Your Downloads folder will then be accessible in Termux at:
+
+```text
+$HOME/storage/downloads/
+```
+
+For example, select a ZIP using this path:
+
+```text
+$HOME/storage/downloads/purenote.zip
+```
+
+If access is still denied, open Android **Settings → Apps → Termux → Permissions** and allow file/storage access, then try again.
+
 ## স্থাপন
 
 Termux-এ নিচের কমান্ডগুলো চালাও:
