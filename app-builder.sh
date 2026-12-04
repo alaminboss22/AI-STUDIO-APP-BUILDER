@@ -17,7 +17,7 @@ while true; do
   echo "  Workspace: $ROOT"
   echo "--------------------------------------------------"
   echo "  [1] Import Google AI Studio ZIP Project"
-  echo "  [2] Build APK (Web App / WebView)"
+  echo "  [2] Build APK (Web or Android Gradle)"
   echo "  [3] Build Play Store AAB (Gradle project)"
   echo "  [4] Check Build Requirements"
   echo "  [5] Open Workspace / Output"
