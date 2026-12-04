@@ -7,7 +7,15 @@ df -h "$HOME" | tail -1
 for c in bash git curl unzip zip node npm java javac aapt2 d8 apksigner; do
   if command -v "$c" >/dev/null 2>&1; then echo "[OK] $c: $(command -v "$c")"; else echo "[MISSING] $c"; fi
 done
-echo "Android SDK: ${ANDROID_HOME:-$HOME/android-sdk}"
-[ -f "${ANDROID_HOME:-$HOME/android-sdk}/android.jar" ] && echo "[OK] android.jar" || echo "[MISSING] android.jar"
+SDK="${ANDROID_HOME:-$HOME/android-sdk}"
+echo "Android SDK: $SDK"
+if [ -s "$SDK/platforms/android-35/android.jar" ]; then
+  echo "[OK] Android SDK Platform 35: $SDK/platforms/android-35/android.jar"
+elif [ -s "$SDK/android.jar" ]; then
+  echo "[OK] Legacy android.jar: $SDK/android.jar"
+else
+  echo "[MISSING] Android SDK Platform (android.jar)"
+  echo "Run menu option [8] Setup Android SDK Platform."
+fi
 echo "Note: Requirements vary by project and Android build method."
 pause
