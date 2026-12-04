@@ -23,68 +23,72 @@ aiab
 
 ## নতুন সংস্করণ যুক্ত করা
 
-আগে থেকে প্রকল্পটি ক্লোন করা থাকলে তার ফোল্ডারে গিয়ে নিচের নির্দেশগুলো চালাও:
+আগে থেকে প্রকল্পটি ক্লোন করা থাকলে:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER"
 git pull --ff-only
 bash install.sh
-```
-
-এরপর অ্যাপ চালাও:
-
-```bash
+export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
-## স্থাপনের অনুমতি-সংক্রান্ত সমস্যা
+## প্রজেক্ট Import ও APK Build
 
-ইনস্টলারের আগের সংস্করণে Git-এর অভ্যন্তরীণ `.git` তথ্যও কপি হতে পারত। পুরোনো ইনস্টলেশন ফোল্ডারে অনুমতির সমস্যা থাকলে `Permission denied` দেখা দিতে পারে। নতুন সংস্করণ Git-এর এই অপ্রয়োজনীয় তথ্য কপি করে না।
+[1] Import Google AI Studio ZIP Project নির্বাচন করে ZIP ফাইল অথবা project folder import করো। Import করা ফাইল Builder-এর workspace-এ কপি হয়; মূল ফোল্ডার পরিবর্তন করা হয় না।
 
-পুরোনো ইনস্টলেশনটি রেখে নতুন করে স্থাপন করতে:
+[2] Build APK অপশন এখন project type শনাক্ত করে:
 
-```bash
-if [ -d "$HOME/.local/share/ai-studio-app-builder" ]; then
-  mv "$HOME/.local/share/ai-studio-app-builder" \
-    "$HOME/.local/share/ai-studio-app-builder.backup-$(date +%Y%m%d-%H%M%S)"
-fi
-bash install.sh
+| Project type | Required files | Build method |
+|---|---|---|
+| Web app (Vite/অন্যান্য npm web app) | `package.json` এবং `scripts.build` | npm build → Android WebView APK |
+| Native Android app | `gradlew` এবং `build.gradle` অথবা `build.gradle.kts` | Gradle `assembleDebug` |
+
+Project ZIP-এর ভিতরে আরেকটি project folder থাকলেও Builder সীমিত directory depth-এ project root খুঁজে দেখবে। যদি সঠিক root না পায়, import করার সময় ZIP-এর ভেতরের আসল project folder নির্বাচন করো।
+
+**গুরুত্বপূর্ণ:** Google AI Studio থেকে export করা সব ZIP সরাসরি Android app নয়। ZIP-এ HTML/JavaScript source থাকলেও যদি `package.json` বা Android Gradle project না থাকে, তাহলে সেটি আগে উপযুক্ত web/Android project structure-এ রূপান্তর করতে হবে। Builder source files থেকে নিজে থেকেই যেকোনো app framework অনুমান বা convert করতে পারে না।
+
+Native Android project-এ Gradle build-এর সময় project-এর নিজস্ব build output তৈরি হবে। Builder মূল source files বা database মুছে দেয় না। Debug APK output:
+
+```text
+$HOME/.ai-studio-app-builder/output/<project-name>-debug.apk
+```
+
+Web APK output:
+
+```text
+$HOME/.ai-studio-app-builder/output/AI-Studio-App-debug.apk
 ```
 
 ## অ্যান্ড্রয়েড এসডিকে স্থাপন
 
-এপিকে তৈরি করতে অ্যান্ড্রয়েড প্ল্যাটফর্মের `android.jar` প্রয়োজন। শুধু `aapt2`, `d8` ও `apksigner` থাকলেই এপিকে নির্মাণ সম্পূর্ণ হয় না।
-
-প্রথমবার অ্যাপ চালিয়ে মেনু থেকে `[8] Setup Android SDK Platform` নির্বাচন করো। সরঞ্জামটি গুগলের অফিসিয়াল অ্যান্ড্রয়েড প্ল্যাটফর্ম আর্কাইভ থেকে API 35 ডাউনলোড করে নিচের স্থানে স্থাপন করবে:
+Web APK তৈরি করতে Android platform-এর `android.jar` দরকার। প্রথমবার মেনু থেকে [8] Setup Android SDK Platform নির্বাচন করো। এটি Google-এর official Android Platform API 35 ডাউনলোড করে:
 
 ```text
 $HOME/android-sdk/platforms/android-35/android.jar
 ```
 
-অথবা `[2] Build APK` নির্বাচন করলে প্ল্যাটফর্ম অনুপস্থিত থাকলে সেটআপের প্রস্তাব দেখাবে। ডাউনলোডের জন্য ইন্টারনেট এবং অন্তত ২৫০ এমবি খালি জায়গা রাখো। Termux-এর `pkg` রিপোজিটরিতে `android-sdk` নামে প্যাকেজ না থাকলেও এই স্বয়ংক্রিয় সেটআপ কাজ করবে।
+SDK না থাকলে [2] Build APK থেকেও setup শুরু হবে। ডাউনলোডের জন্য internet এবং অন্তত ২৫০ MB খালি জায়গা রাখো। Setup শেষে [4] Check Build Requirements চালাও।
 
-সেটআপ শেষে `[4] Check Build Requirements` দিয়ে যাচাই করে `[2] Build APK` চালাও।
+Native Gradle project-এর জন্য Android SDK, Java এবং project-এর Gradle wrapper সঠিকভাবে configured থাকতে হবে।
 
 ## সুবিধাসমূহ
 
-- গুগল এআই স্টুডিও থেকে রপ্তানি করা জিপ প্রকল্প যুক্ত করা।
-- মূল প্রকল্পের ফাইল পরিবর্তন না করে সেগুলো থেকে পরীক্ষামূলক অ্যান্ড্রয়েড অ্যাপ তৈরি।
-- প্রয়োজনীয় সরঞ্জাম, খালি জায়গা ও নির্মাণের লগ পরীক্ষা।
-- কম মেমরির ফোনে ধাপে ধাপে নির্মাণের ব্যবস্থা।
-- আগে থেকেই অ্যান্ড্রয়েড প্রকল্প থাকলে অ্যাপ বান্ডল তৈরির সহায়তা।
-
-## প্রয়োজনীয়তা
-
-ওয়েব প্রকল্প থেকে অ্যাপ তৈরি করতে অ্যান্ড্রয়েড এসডিকে স্থাপন করে `ANDROID_HOME` নির্ধারণ করতে হবে। পাশাপাশি `aapt2`, `d8` ও `apksigner` সরঞ্জামগুলো চালানোর উপযোগী থাকতে হবে।
+- Google AI Studio ZIP বা project folder import
+- Web project-কে WebView APK-তে build
+- Android Gradle project-কে debug APK-তে build
+- মূল project file না বদলে workspace-এ import
+- Low-memory build configuration ও build logs
+- Android SDK Platform API 35 setup helper
 
 ## কম মেমরির ফোন
 
-কম মেমরির ফোনে চাপ কমানোর জন্য এই সরঞ্জাম তৈরি করা হয়েছে। তবে ২ জিবি মেমরির ফোনে বড় প্রকল্প নির্মাণ ব্যর্থ হতে পারে। নির্মাণের আগে পর্যাপ্ত খালি জায়গা রাখো এবং অন্য অ্যাপ বন্ধ করো।
+কম মেমরির ফোনে build চলাকালে অন্য অ্যাপ বন্ধ রাখো। বড় project, Gradle dependency বা npm package install করতে অতিরিক্ত RAM ও storage লাগতে পারে। Build fail হলে [6] Build History / Logs থেকে সম্পূর্ণ log দেখো।
 
 ## নিরাপত্তা
 
-- মূল প্রকল্পের ফাইল অক্ষত রাখা হয়।
-- পরীক্ষামূলক অ্যাপ প্রকাশের জন্য নয়।
-- গুগল এআই বা অ্যাপ স্বাক্ষরের গোপন চাবি অ্যাপের কোডে রেখো না।
+- Import করার সময় original project folder অক্ষত থাকে।
+- Debug APK পরীক্ষা করার জন্য; Play Store release-এর আগে release signing ও app configuration সম্পন্ন করো।
+- Password, API key বা signing keystore source code/repository-তে commit করো না।
 
-**নির্মাতা: আল আমিন** · **লাইসেন্স: এমআইটি**
+**নির্মাতা: আল আমিন** · **লাইসেন্স: MIT**
