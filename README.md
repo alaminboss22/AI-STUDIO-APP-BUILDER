@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="assets/branding/AI-Studio-App-Builder-Banner.png" alt="AI Studio App Builder Banner" width="100%">
+  <img src="assets/branding/AI-Studio-App-Builder-Banner.png" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
 </p>
 
-## Install
+## স্থাপন
 
-Run these commands in Termux:
+টার্মাক্সে নিচের নির্দেশগুলো একে একে চালাও:
 
 ```bash
 pkg update
@@ -14,34 +14,34 @@ cd AI-STUDIO-APP-BUILDER
 bash install.sh
 ```
 
-Then run:
+স্থাপন শেষ হলে চালাও:
 
 ```bash
 aiab
 ```
 
-If the command is not found, add `$HOME/.local/bin` to your PATH.
+যদি `aiab` নির্দেশটি কাজ না করে, তাহলে `$HOME/.local/bin` পথটি `PATH`-এ যোগ করো।
 
-## Features
+## সুবিধাসমূহ
 
-- Import Google AI Studio ZIP projects without modifying the originals.
-- Build web projects into a test APK with a local WebView wrapper.
-- Check required tools, storage, and build logs.
-- Low-RAM-aware, sequential build process.
-- AAB workflow for existing Android Gradle projects.
+- গুগল এআই স্টুডিও থেকে রপ্তানি করা জিপ প্রকল্প যুক্ত করা।
+- মূল প্রকল্পের ফাইল পরিবর্তন না করে সেগুলো থেকে পরীক্ষামূলক অ্যান্ড্রয়েড অ্যাপ তৈরি।
+- প্রয়োজনীয় সরঞ্জাম, খালি জায়গা ও নির্মাণের লগ পরীক্ষা।
+- কম মেমরির ফোনে ধাপে ধাপে নির্মাণের ব্যবস্থা।
+- আগে থেকেই অ্যান্ড্রয়েড প্রকল্প থাকলে অ্যাপ বান্ডল তৈরির সহায়তা।
 
-## Requirements
+## প্রয়োজনীয়তা
 
-For web APK builds, configure `ANDROID_HOME` with Android SDK files and make sure `aapt2`, `d8`, and `apksigner` are available.
+ওয়েব প্রকল্প থেকে অ্যাপ তৈরি করতে অ্যান্ড্রয়েড এসডিকে স্থাপন করে `ANDROID_HOME` নির্ধারণ করতে হবে। পাশাপাশি `aapt2`, `d8` ও `apksigner` সরঞ্জামগুলো চালানোর উপযোগী থাকতে হবে।
 
-## Low-RAM Note
+## কম মেমরির ফোন
 
-Designed to reduce memory usage on low-RAM phones, but large projects may still fail on 2 GB devices. Keep enough free storage and close other apps before building.
+কম মেমরির ফোনে চাপ কমানোর জন্য এই সরঞ্জাম তৈরি করা হয়েছে। তবে ২ জিবি মেমরির ফোনে বড় প্রকল্প নির্মাণ ব্যর্থ হতে পারে। নির্মাণের আগে পর্যাপ্ত খালি জায়গা রাখো এবং অন্য অ্যাপ বন্ধ করো।
 
-## Safety
+## নিরাপত্তা
 
-- Original project files are preserved.
-- Debug APKs are for testing.
-- Never put Gemini/API keys or release-signing secrets in app source.
+- মূল প্রকল্পের ফাইল অক্ষত রাখা হয়।
+- পরীক্ষামূলক অ্যাপ প্রকাশের জন্য নয়।
+- গুগল এআই বা অ্যাপ স্বাক্ষরের গোপন চাবি অ্যাপের কোডে রেখো না।
 
-**Created by Al Amin** · MIT License
+**নির্মাতা: আল আমিন** · **লাইসেন্স: এমআইটি**
