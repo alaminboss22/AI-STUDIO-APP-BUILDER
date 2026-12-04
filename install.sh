@@ -24,10 +24,14 @@ LAUNCH
 
 chmod +x "$BIN_DIR/aiab"
 
-# Install a launcher in Termux's default PATH so "aiab" works immediately.
-if [[ -n "${PREFIX:-}" && -d "$PREFIX/bin" && -w "$PREFIX/bin" ]]; then
-  cp "$BIN_DIR/aiab" "$PREFIX/bin/aiab"
-  chmod +x "$PREFIX/bin/aiab"
+# Install directly into Termux's standard PATH for every new session.
+TERMUX_BIN="${PREFIX:-/data/data/com.termux/files/usr}/bin"
+mkdir -p "$TERMUX_BIN"
+install -m 755 "$BIN_DIR/aiab" "$TERMUX_BIN/aiab"
+
+# Verify that the launcher is discoverable without a PATH workaround.
+if ! command -v aiab >/dev/null 2>&1; then
+  printf '\\033[1;33mNOTICE: Open a new Termux session, then run: aiab\\033[0m\\n'
 fi
 
 printf '\033[1;36;40m==============================================\033[0m\n'
