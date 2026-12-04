@@ -54,7 +54,7 @@ if [ -n "$ANDROID_DIR" ]; then
   export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
   export GRADLE_OPTS="${GRADLE_OPTS:-} -Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
   cd "$ANDROID_DIR"
-  echo "[1/2] Run Gradle assembleDebug (single worker)"
+  echo "[1/2] Run Gradle assembleRelease (single worker)"
   BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
   mkdir -p "$ROOT/logs"
   set +e
@@ -125,13 +125,13 @@ if [ -n "$ANDROID_DIR" ]; then
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleDebug after SDK setup"
     bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
-  elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
+  elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
     echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
     pause
     exit "$BUILD_STATUS"
   fi
 
-  # Auto-create the project debug key when Gradle reports the missing standard debug keystore.
+  # Auto-create the project debug key when Gradle reports the missing standard release signing key.
   if grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
     KEYSTORE_PATH="$(grep -F "Keystore file '" "$BUILD_LOG" | sed "s/.*Keystore file '//; s/' not found for signing config 'debugConfig'.*//" | tail -1)"
     case "$KEYSTORE_PATH" in
@@ -153,8 +153,8 @@ if [ -n "$ANDROID_DIR" ]; then
     esac
   fi
 
-  APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
-  [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
+  APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*release*.apk' -print 2>/dev/null | head -1)"
+  [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no release APK was found."; pause; exit 1; }
   NAME="$(basename "$PROJECT")"
   publish_apk "$APK" "$ROOT/output/$NAME-release.apk"
   echo "[NOTICE] APK is release-signed. Review app ID, icon, version, permissions and store policies before publishing."
