@@ -23,17 +23,52 @@ fi
 
 command -v jarsigner >/dev/null 2>&1 || { echo "[ERROR] jarsigner is missing. Install OpenJDK 21."; pause; exit 1; }
 echo "[INFO] Android Gradle project: $PROJECT"
-echo "[INFO] Release signing must be configured in this project's Gradle build."
+echo "[INFO] Build the release bundle; if unsigned, AIAB will sign it with your private release key."
 export GRADLE_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
 cd "$PROJECT"
 bash ./gradlew --no-daemon --max-workers=1 bundleRelease
 
 AAB="$(find "$PROJECT" -type f -path '*/build/outputs/bundle/release/*.aab' -print 2>/dev/null | head -1)"
 [ -s "$AAB" ] || { echo "[ERROR] Gradle finished, but release AAB was not found."; pause; exit 1; }
-if ! jarsigner -verify -verbose -certs "$AAB" >/dev/null 2>&1; then
-  echo "[ERROR] AAB is not signed/verified."
-  echo "Configure release signing in the Android project's Gradle file, then run Build AAB again."
-  echo "No unsigned AAB was copied to Downloads."
+
+# Keep a valid Gradle-signed bundle; sign unsigned bundles using the AIAB release key.
+if jarsigner -verify "$AAB" >/dev/null 2>&1; then
+  echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
+else
+  KEYSTORE="$HOME/.aiab-release.keystore"
+  ALIAS="aiab-release"
+  if [ ! -f "$KEYSTORE" ]; then
+    read -r -p "Release keystore path [$KEYSTORE]: " KEY_PATH
+    [ -n "$KEY_PATH" ] && KEYSTORE="$(printf '%s' "$KEY_PATH" | sed "s#^~/#$HOME/#")"
+    read -r -p "Key alias [$ALIAS]: " KEY_ALIAS
+    [ -n "$KEY_ALIAS" ] && ALIAS="$KEY_ALIAS"
+    read -r -s -p "Create keystore password (min 6 characters): " STORE_PASS; printf '\n'
+    [ "$(expr length "$STORE_PASS")" -ge 6 ] || { echo "[ERROR] Password too short."; unset STORE_PASS; pause; exit 1; }
+    KEY_PASS="$STORE_PASS"
+    mkdir -p "$(dirname "$KEYSTORE")"
+    keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { echo "[ERROR] Keystore creation failed."; unset STORE_PASS KEY_PASS; pause; exit 1; }
+    echo "[IMPORTANT] Back up this keystore and password securely."
+  else
+    read -r -p "Key alias [$ALIAS]: " KEY_ALIAS
+    [ -n "$KEY_ALIAS" ] && ALIAS="$KEY_ALIAS"
+    read -r -s -p "Keystore password: " STORE_PASS; printf '\n'
+    read -r -s -p "Key password (Enter if same): " KEY_PASS; printf '\n'
+    [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
+  fi
+  export AIAB_STORE_PASS="$STORE_PASS" AIAB_KEY_PASS="$KEY_PASS"
+  SIGNED_AAB="$ROOT/tmp/aiab-release-$$.aab"
+  mkdir -p "$ROOT/tmp"
+  if jarsigner -keystore "$KEYSTORE" -storepass:env AIAB_STORE_PASS -keypass:env AIAB_KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$SIGNED_AAB" "$AAB" "$ALIAS" && jarsigner -verify "$SIGNED_AAB" >/dev/null 2>&1; then
+    AAB="$SIGNED_AAB"
+    echo "[SUCCESS] AAB signed and verified with the AIAB release key."
+  else
+    echo "[ERROR] AAB signing/verification failed."
+    rm -f "$SIGNED_AAB"; unset AIAB_STORE_PASS AIAB_KEY_PASS STORE_PASS KEY_PASS; pause; exit 1
+  fi
+  unset AIAB_STORE_PASS AIAB_KEY_PASS STORE_PASS KEY_PASS
+fi
+if ! jarsigner -verify "$AAB" >/dev/null 2>&1; then
+  echo "[ERROR] AAB signature verification failed. Not exporting."
   pause
   exit 1
 fi
