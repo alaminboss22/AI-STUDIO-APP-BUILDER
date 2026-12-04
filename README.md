@@ -17,10 +17,39 @@ bash install.sh
 স্থাপন শেষ হলে চালাও:
 
 ```bash
+export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
-যদি `aiab` নির্দেশটি কাজ না করে, তাহলে `$HOME/.local/bin` পথটি `PATH`-এ যোগ করো।
+## নতুন সংস্করণ যুক্ত করা
+
+আগে থেকে প্রকল্পটি ক্লোন করা থাকলে তার ফোল্ডারে গিয়ে নিচের নির্দেশগুলো চালাও:
+
+```bash
+cd "$HOME/AI-STUDIO-APP-BUILDER"
+git pull --ff-only
+bash install.sh
+```
+
+এরপর অ্যাপ চালাও:
+
+```bash
+aiab
+```
+
+## স্থাপনের অনুমতি-সংক্রান্ত সমস্যা
+
+ইনস্টলারের আগের সংস্করণে Git-এর অভ্যন্তরীণ `.git` তথ্যও কপি হতে পারত। পুরোনো ইনস্টলেশন ফোল্ডারে অনুমতির সমস্যা থাকলে `Permission denied` দেখা দিতে পারে। নতুন সংস্করণ Git-এর এই অপ্রয়োজনীয় তথ্য কপি করে না।
+
+পুরোনো ইনস্টলেশনটি রেখে নতুন করে স্থাপন করতে:
+
+```bash
+if [ -d "$HOME/.local/share/ai-studio-app-builder" ]; then
+  mv "$HOME/.local/share/ai-studio-app-builder" \
+    "$HOME/.local/share/ai-studio-app-builder.backup-$(date +%Y%m%d-%H%M%S)"
+fi
+bash install.sh
+```
 
 ## সুবিধাসমূহ
 
