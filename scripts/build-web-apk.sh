@@ -181,10 +181,36 @@ WRAP="$ROOT/tmp/webview-wrapper"
 rm -rf "$WRAP"
 mkdir -p "$WRAP"/{src/com/aiab/web,res/values,assets/www,build}
 cp -a "$WEB_DIR/dist"/. "$WRAP/assets/www"/
+
+# Give each generated web APK its own package ID and release version.
+APP_BASE="$(basename "$PROJECT")"
+APP_SLUG="$(printf '%s' "$APP_BASE" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+[ -n "$APP_SLUG" ] || APP_SLUG="app"
+APP_ID="com.aiab.$APP_SLUG"
+read -r -p "App display name [$APP_BASE]: " APP_LABEL_INPUT
+APP_LABEL="$APP_LABEL_INPUT"; [ -n "$APP_LABEL" ] || APP_LABEL="$APP_BASE"
+read -r -p "Android package ID [$APP_ID]: " APP_ID_INPUT
+APP_ID="$APP_ID_INPUT"; [ -n "$APP_ID" ] || APP_ID="com.aiab.$APP_SLUG"
+if [[ ! "$APP_ID" =~ ^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$ ]]; then
+  echo "[ERROR] Invalid package ID. Use lowercase segments, e.g. com.company.myapp."
+  pause
+  exit 1
+fi
+read -r -p "Version name [1.0.0]: " VERSION_INPUT
+VERSION_NAME="$VERSION_INPUT"; [ -n "$VERSION_NAME" ] || VERSION_NAME="1.0.0"
+read -r -p "Version code [1; increase for every update]: " CODE_INPUT
+VERSION_CODE="$CODE_INPUT"; [ -n "$VERSION_CODE" ] || VERSION_CODE="1"
+if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+  echo "[ERROR] Version code must be a positive integer."
+  pause
+  exit 1
+fi
+APP_LABEL_XML="$(printf '%s' "$APP_LABEL" | sed 's/\&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g')"
+VERSION_XML="$(printf '%s' "$VERSION_NAME" | sed 's/\&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g')"
 cat > "$WRAP/AndroidManifest.xml" <<'MAN'
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.aiab.generated">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$APP_ID">
  <uses-permission android:name="android.permission.INTERNET"/>
- <application android:label="AI Studio App" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
+ <application android:label="$APP_LABEL_XML" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
   <activity android:name="com.aiab.web.MainActivity" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
@@ -205,13 +231,9 @@ echo "[4/4] Compile, package and sign"
 OUT="$WRAP/build"
 mkdir -p "$OUT/classes" "$OUT/dex"
 aapt2 compile --dir "$WRAP/res" -o "$OUT/res.zip"
-aapt2 link -I "$ANDROID_JAR" --manifest "$WRAP/AndroidManifest.xml" --min-sdk-version 23 --target-sdk-version 35 --version-code 1 --version-name 1.0 -A "$WRAP/assets" -o "$OUT/app-unsigned.apk" "$OUT/res.zip"
+aapt2 link -I "$ANDROID_JAR" --manifest "$WRAP/AndroidManifest.xml" --min-sdk-version 23 --target-sdk-version 35 --version-code "$VERSION_CODE" --version-name "$VERSION_XML" -A "$WRAP/assets" -o "$OUT/app-unsigned.apk" "$OUT/res.zip"
 javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$OUT/classes" "$WRAP/src/com/aiab/web/MainActivity.java"
 d8 --lib "$ANDROID_JAR" --min-api 23 --output "$OUT/dex" "$OUT/classes/com/aiab/web/MainActivity.class"
 (cd "$OUT/dex" && zip -q -u "$OUT/app-unsigned.apk" classes.dex)
-KEY="$HOME/.debug.keystore"
-if [ ! -f "$KEY" ]; then keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AIAB Debug,O=AIAB,C=US" >/dev/null; fi
-apksigner sign --ks "$KEY" --ks-pass pass:android --key-pass pass:android --out "$OUT/app-signed.apk" "$OUT/app-unsigned.apk"
-apksigner verify "$OUT/app-signed.apk"
-publish_apk "$OUT/app-signed.apk" "$ROOT/output/AI-Studio-App-release.apk"
+publish_apk "$OUT/app-unsigned.apk" "$ROOT/output/AI-Studio-App-release.apk"
 echo "[NOTICE] Release signature is applied after the temporary build signature. Verify app branding and store requirements before publishing."
