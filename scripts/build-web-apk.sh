@@ -52,6 +52,17 @@ if [ -n "$ANDROID_DIR" ]; then
   # Shared Android storage may not preserve executable bits; invoke Gradle wrapper through Bash.
   export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
   export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+  # Gradle needs a real SDK directory and platform android.jar, not only sdk.dir.
+  if [ ! -s "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+    echo "[SDK SETUP] Android SDK Platform 35 is missing. Starting the project SDK setup..."
+    "$SCRIPT_DIR/setup-android-sdk.sh" || { echo "[ERROR] Android SDK setup did not complete."; pause; exit 1; }
+  fi
+  [ -s "$ANDROID_HOME/platforms/android-35/android.jar" ] || {
+    echo "[ERROR] SDK location is set but android.jar is missing: $ANDROID_HOME/platforms/android-35/android.jar"
+    echo "[FIX] Run menu [5] Check Build Environment and install Android SDK Platform 35."
+    pause
+    exit 1
+  }
   export GRADLE_OPTS="${GRADLE_OPTS:-} -Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
   cd "$ANDROID_DIR"
   echo "[1/2] Run Gradle assembleRelease (single worker)"
@@ -101,7 +112,7 @@ if [ -n "$ANDROID_DIR" ]; then
     echo "[Gradle] Build attempt $attempt/3 (wrapper download timeout: 120 seconds)"
     set +e
     bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
-    BUILD_STATUS=\${PIPESTATUS[0]}
+    BUILD_STATUS=${PIPESTATUS[0]}
     set -e
     if [ "$BUILD_STATUS" -eq 0 ]; then break; fi
     if ! grep -Eqi 'SocketTimeoutException|Connect timed out|Downloading .*gradle.*zip|network.*timeout' "$BUILD_LOG"; then break; fi
