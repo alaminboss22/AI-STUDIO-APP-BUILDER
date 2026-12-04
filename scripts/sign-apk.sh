@@ -29,8 +29,11 @@ if [ ! -f "$KEYSTORE" ]; then
   esac
 else
   read -r -p "Key alias: " ALIAS
-  read -r -s -p "Keystore/key password: " STORE_PASS
+  read -r -s -p "Keystore password: " STORE_PASS
   printf '\n'
+  read -r -s -p "Key password (press Enter if same as keystore password): " KEY_PASS
+  printf '\n'
+  [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
 fi
 mkdir -p "$ROOT/output" "$ROOT/tmp"
 NAME="$(basename "$APK")"
@@ -39,7 +42,7 @@ SIGNED="$ROOT/output/$BASE-signed.apk"
 [ ! -e "$SIGNED" ] || SIGNED="$ROOT/output/$BASE-signed-$(date +%Y%m%d-%H%M%S).apk"
 TEMP="$ROOT/tmp/aiab-signed-$$.apk"
 echo "[INFO] Signing a copy; the source APK will remain unchanged."
-if apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" --ks-pass "pass:$STORE_PASS" --key-pass "pass:$STORE_PASS" --out "$TEMP" "$APK" && apksigner verify "$TEMP"; then
+if printf "%s\\n%s\\n" "$STORE_PASS" "$KEY_PASS" | apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" --ks-pass stdin --key-pass stdin --out "$TEMP" "$APK" && apksigner verify "$TEMP"; then
   if cp "$TEMP" "$SIGNED" && [ -s "$SIGNED" ]; then
     echo "[SUCCESS] Signed APK saved: $SIGNED"
     DOWNLOAD="$HOME/storage/downloads/AI-Studio-App-Builder"
@@ -53,5 +56,5 @@ else
   echo "[ERROR] Signing or signature verification failed. Source APK remains unchanged."
 fi
 rm -f "$TEMP"
-unset STORE_PASS
+unset STORE_PASS KEY_PASS
 pause
