@@ -53,10 +53,44 @@ if [ -n "$ANDROID_DIR" ]; then
       SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort | tail -1)"
     fi
     if [ -z "$SDKMANAGER" ] || [ ! -f "$SDKMANAGER" ]; then
-      echo "[ERROR] Gradle needs SDK packages/licenses, but sdkmanager was not found."
-      echo "Install Android SDK Command-line Tools, then retry. Build log: $BUILD_LOG"
-      pause
-      exit 1
+      echo "[SDK FIX] sdkmanager is missing. Installing official Android Command-line Tools..."
+      for required in curl unzip; do
+        command -v "$required" >/dev/null 2>&1 || {
+          echo "[ERROR] Missing command: $required. Install it with: pkg install $required"
+          pause
+          exit 1
+        }
+      done
+      TOOLS_VERSION="15859902"
+      TOOLS_ARCHIVE="$ROOT/downloads/commandlinetools-linux-${TOOLS_VERSION}_latest.zip"
+      TOOLS_TEMP="$ROOT/tmp/android-commandline-tools"
+      TOOLS_DIR="$ANDROID_HOME/cmdline-tools/latest"
+      mkdir -p "$ROOT/downloads" "$ROOT/tmp" "$ANDROID_HOME/cmdline-tools"
+      if [ ! -s "$TOOLS_ARCHIVE" ]; then
+        curl -fL --retry 3 --retry-delay 3 \
+          "https://dl.google.com/android/repository/commandlinetools-linux-${TOOLS_VERSION}_latest.zip" \
+          -o "$TOOLS_ARCHIVE" || {
+            echo "[ERROR] Android Command-line Tools download failed."
+            pause
+            exit 1
+          }
+      fi
+      rm -rf "$TOOLS_TEMP"
+      mkdir -p "$TOOLS_TEMP" "$TOOLS_DIR"
+      unzip -q "$TOOLS_ARCHIVE" -d "$TOOLS_TEMP" || {
+        echo "[ERROR] Could not extract Android Command-line Tools archive."
+        pause
+        exit 1
+      }
+      [ -f "$TOOLS_TEMP/cmdline-tools/bin/sdkmanager" ] || {
+        echo "[ERROR] Downloaded archive does not contain sdkmanager."
+        pause
+        exit 1
+      }
+      cp -a "$TOOLS_TEMP/cmdline-tools/." "$TOOLS_DIR/"
+      SDKMANAGER="$TOOLS_DIR/bin/sdkmanager"
+      chmod +x "$SDKMANAGER"
+      echo "[SDK FIX] sdkmanager installed: $SDKMANAGER"
     fi
     mapfile -t SDK_PACKAGES < <(grep -oE '(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+' "$BUILD_LOG" | sort -u)
     if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
@@ -68,7 +102,7 @@ if [ -n "$ANDROID_DIR" ]; then
     echo "[SDK FIX] Accepting Android SDK licenses..."
     yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
     echo "[SDK FIX] Installing packages requested by this project:"
-    printf '  - %s\\n' "${SDK_PACKAGES[@]}"
+    printf '  - %s\n' "${SDK_PACKAGES[@]}"
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleDebug after SDK setup"
     ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
