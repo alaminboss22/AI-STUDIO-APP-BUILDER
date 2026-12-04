@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
-source "$(dirname "$0")/common.sh"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
 select_project || { pause; exit 1; }
 LOG="$(log_file)"
 exec > >(tee "$LOG") 2>&1
