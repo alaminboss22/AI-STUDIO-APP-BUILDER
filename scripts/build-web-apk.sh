@@ -173,6 +173,32 @@ if [ -n "$ANDROID_DIR" ]; then
       chmod +x "$SDKMANAGER"
       echo "[SDK FIX] sdkmanager installed: $SDKMANAGER"
     fi
+    # sdkmanager on Android/Termux requires JAVA_HOME even when java is on PATH.
+    JAVA_BIN="$(command -v java 2>/dev/null || true)"
+    if [ -z "$JAVA_BIN" ]; then
+      echo "[ERROR] Java runtime is not available. Install it with: pkg install openjdk-21"
+      pause
+      exit 1
+    fi
+    JAVA_REAL="$(readlink -f "$JAVA_BIN" 2>/dev/null || printf '%s' "$JAVA_BIN")"
+    JAVA_HOME="$(dirname "$(dirname "$JAVA_REAL")")"
+    if [ ! -x "$JAVA_HOME/bin/java" ]; then
+      JAVA_HOME="$(find "$PREFIX/lib/jvm" -maxdepth 3 -type f -name java -print 2>/dev/null | head -1 | xargs -r dirname | xargs -r dirname)"
+    fi
+    if [ ! -x "$JAVA_HOME/bin/java" ]; then
+      echo "[ERROR] Could not resolve JAVA_HOME for sdkmanager. java command: $JAVA_BIN"
+      echo "[FIX] Run: pkg install openjdk-21"
+      pause
+      exit 1
+    fi
+    export JAVA_HOME
+    export PATH="$JAVA_HOME/bin:$PATH"
+    echo "[SDK FIX] JAVA_HOME=$JAVA_HOME"
+    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version || {
+      echo "[ERROR] sdkmanager cannot start with the detected Java runtime."
+      pause
+      exit 1
+    }
     mapfile -t SDK_PACKAGES < <(grep -oE '(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+' "$BUILD_LOG" | sort -u)
     if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
       echo "[ERROR] SDK license/package failure detected, but no package IDs could be extracted."
