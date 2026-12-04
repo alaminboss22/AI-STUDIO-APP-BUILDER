@@ -9,6 +9,51 @@ echo "Starting low-memory APK build."
 RAM="$(get_ram_mb)"
 if [ "$RAM" -lt 1800 ]; then echo "[WARNING] Very low available system memory. Close other apps before continuing."; fi
 
+publish_apk() {
+  local source_apk="$1"
+  local output_apk="$2"
+  local download_dir="$HOME/storage/downloads/AI-Studio-App-Builder"
+  local download_apk=""
+  mkdir -p "$ROOT/output"
+  cp -f "$source_apk" "$output_apk"
+  if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null; then
+    download_apk="$download_dir/$(basename "$output_apk")"
+    if cp -f "$output_apk" "$download_apk"; then
+      echo "[SUCCESS] APK copied to phone Downloads:"
+      echo "  Download/AI-Studio-App-Builder/$(basename "$output_apk")"
+    else
+      echo "[WARNING] Could not copy APK to shared Downloads. Enable storage with termux-setup-storage."
+    fi
+  else
+    echo "[WARNING] Shared Downloads is unavailable. Run termux-setup-storage, then build again."
+  fi
+  echo
+  echo "APK BUILD COMPLETE"
+  echo "Private output: $output_apk"
+  echo
+  echo "[1] Install APK"
+  echo "[2] Open Download Folder"
+  echo "[0] Return"
+  read -r -p "Select an option: " choice
+  case "$choice" in
+    1)
+      if [ -n "$download_apk" ] && [ -s "$download_apk" ]; then
+        termux-open "$download_apk" || echo "[INFO] Open this APK from your Downloads folder."
+      else
+        termux-open "$output_apk" || echo "[INFO] APK is saved in the Builder output folder."
+      fi
+      ;;
+    2)
+      if [ -d "$download_dir" ]; then
+        termux-open "$download_dir" || echo "Folder: $download_dir"
+      else
+        echo "Enable shared storage first: termux-setup-storage"
+      fi
+      ;;
+    *) ;;
+  esac
+}
+
 # Detect a project root without modifying the imported source.
 WEB_DIR=""
 ANDROID_DIR=""
@@ -136,12 +181,9 @@ if [ -n "$ANDROID_DIR" ]; then
 
   APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
   [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
-  mkdir -p "$ROOT/output"
   NAME="$(basename "$PROJECT")"
-  cp -f "$APK" "$ROOT/output/$NAME-debug.apk"
-  echo "[SUCCESS] Debug APK created: $ROOT/output/$NAME-debug.apk"
+  publish_apk "$APK" "$ROOT/output/$NAME-debug.apk"
   echo "[NOTICE] Debug APK is for testing. Configure release signing before distribution."
-  pause
   exit 0
 fi
 
@@ -212,9 +254,7 @@ d8 --lib "$ANDROID_JAR" --min-api 23 --output "$OUT/dex" "$OUT/classes/com/aiab/
 (cd "$OUT/dex" && zip -q -u "$OUT/app-unsigned.apk" classes.dex)
 KEY="$HOME/.debug.keystore"
 if [ ! -f "$KEY" ]; then keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AIAB Debug,O=AIAB,C=US" >/dev/null; fi
-mkdir -p "$ROOT/output"
-apksigner sign --ks "$KEY" --ks-pass pass:android --key-pass pass:android --out "$ROOT/output/AI-Studio-App-debug.apk" "$OUT/app-unsigned.apk"
-apksigner verify "$ROOT/output/AI-Studio-App-debug.apk"
-echo "[SUCCESS] Debug APK created: $ROOT/output/AI-Studio-App-debug.apk"
+apksigner sign --ks "$KEY" --ks-pass pass:android --key-pass pass:android --out "$OUT/app-signed.apk" "$OUT/app-unsigned.apk"
+apksigner verify "$OUT/app-signed.apk"
+publish_apk "$OUT/app-signed.apk" "$ROOT/output/AI-Studio-App-debug.apk"
 echo "[NOTICE] Debug signing is for testing. Use a private release keystore for distribution."
-pause
