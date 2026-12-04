@@ -69,3 +69,49 @@ select_project(){
   PROJECT="$(cd "$PROJECT" && pwd)"
 }
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="$HOME/.aiab-release.keystore" alias="aiab-release" store_pass="" key_pass="" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { echo "[ERROR] apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { echo "[ERROR] keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { echo "[ERROR] APK not found: $source_apk"; return 1; }
+  if [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { echo "[ERROR] Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { echo "[ERROR] Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    echo "[ERROR] Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
