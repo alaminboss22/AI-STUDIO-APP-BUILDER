@@ -1,0 +1,57 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -u
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$SCRIPT_DIR/common.sh"
+printf '\033[1;35m========== SIGN APK ==========\033[0m\n'
+command -v apksigner >/dev/null 2>&1 || { echo "[ERROR] apksigner is missing. Run Check Build Environment."; pause; exit 1; }
+command -v keytool >/dev/null 2>&1 || { echo "[ERROR] keytool is missing. Install OpenJDK."; pause; exit 1; }
+read -r -p "APK file path: " APK
+APK="${APK/#\~/$HOME}"
+[ -s "$APK" ] || { echo "[ERROR] APK file not found: $APK"; pause; exit 1; }
+read -r -p "Keystore path (leave blank to create/use default release key): " KEYSTORE
+KEYSTORE="${KEYSTORE/#\~/$HOME}"
+if [ -z "$KEYSTORE" ]; then KEYSTORE="$HOME/.aiab-release.keystore"; fi
+if [ ! -f "$KEYSTORE" ]; then
+  echo "[INFO] No keystore found at: $KEYSTORE"
+  read -r -p "Create a new private release keystore here? [y/N]: " MAKE_KEY
+  case "$MAKE_KEY" in y|Y|yes|YES)
+    read -r -p "Key alias [aiab-release]: " ALIAS
+    [ -n "$ALIAS" ] || ALIAS="aiab-release"
+    read -r -s -p "New keystore password (minimum 6 characters): " STORE_PASS
+    printf '\n'
+    if [ "${#STORE_PASS}" -lt 6 ]; then echo "[ERROR] Password must contain at least 6 characters."; unset STORE_PASS; pause; exit 1; fi
+    mkdir -p "$(dirname "$KEYSTORE")"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$STORE_PASS" -keypass "$STORE_PASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio App Builder, O=Al Amin, C=BD"; then
+      echo "[ERROR] Keystore creation failed."; unset STORE_PASS; pause; exit 1
+    fi
+    ;;
+  *) echo "[CANCELLED] No keystore created. APK was not changed."; pause; exit 0 ;;
+  esac
+else
+  read -r -p "Key alias: " ALIAS
+  read -r -s -p "Keystore/key password: " STORE_PASS
+  printf '\n'
+fi
+mkdir -p "$ROOT/output" "$ROOT/tmp"
+NAME="$(basename "$APK")"
+BASE="${NAME%.*}"
+SIGNED="$ROOT/output/$BASE-signed.apk"
+[ ! -e "$SIGNED" ] || SIGNED="$ROOT/output/$BASE-signed-$(date +%Y%m%d-%H%M%S).apk"
+TEMP="$ROOT/tmp/aiab-signed-$$.apk"
+echo "[INFO] Signing a copy; the source APK will remain unchanged."
+if apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" --ks-pass "pass:$STORE_PASS" --key-pass "pass:$STORE_PASS" --out "$TEMP" "$APK" && apksigner verify "$TEMP"; then
+  if cp "$TEMP" "$SIGNED" && [ -s "$SIGNED" ]; then
+    echo "[SUCCESS] Signed APK saved: $SIGNED"
+    DOWNLOAD="$HOME/storage/downloads/AI-Studio-App-Builder"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$DOWNLOAD" 2>/dev/null; then
+      cp "$SIGNED" "$DOWNLOAD/" 2>/dev/null && echo "[INFO] Also copied to Download/AI-Studio-App-Builder/"
+    fi
+  else
+    echo "[ERROR] Could not save signed APK to output."
+  fi
+else
+  echo "[ERROR] Signing or signature verification failed. Source APK remains unchanged."
+fi
+rm -f "$TEMP"
+unset STORE_PASS
+pause
