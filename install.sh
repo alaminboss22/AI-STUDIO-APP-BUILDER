@@ -7,13 +7,12 @@ BIN_DIR="$HOME/.local/bin"
 
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
 
-# Copy project files, but never copy Git repository metadata.
-shopt -s dotglob nullglob
-for item in "$SOURCE_DIR"/*; do
-  [[ "${item##*/}" == ".git" ]] && continue
-  cp -a "$item" "$INSTALL_DIR/"
-done
-shopt -u dotglob nullglob
+# Copy project files while excluding Git metadata at every directory depth.
+# This avoids permission errors from nested/leftover .git pack files.
+if ! tar -C "$SOURCE_DIR" --exclude='./.git' --exclude='*/.git' -cf - . | tar -C "$INSTALL_DIR" -xf -; then
+  printf '\\033[1;31mERROR: Failed to copy application files.\\033[0m\\n' >&2
+  exit 1
+fi
 
 chmod +x "$INSTALL_DIR/app-builder.sh" "$INSTALL_DIR"/scripts/*.sh
 
