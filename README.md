@@ -42,8 +42,8 @@ aiab
 
 ## মেনু
 
-- `[1] Build APK` — APK তৈরি
-- `[2] Build AAB` — AAB তৈরি
+- `[1] Build APK` — Release APK তৈরি, private key দিয়ে সাইন ও যাচাই
+- `[2] Build AAB` — Gradle Release AAB তৈরি ও সিগনেচার যাচাই
 - `[3] Sign APK` — APK সাইন
 - `[4] Verify APK Signature` — সিগনেচার যাচাই
 - `[5] Check Build Environment` — বিল্ড পরিবেশ পরীক্ষা
@@ -90,6 +90,12 @@ termux-setup-storage
 ```
 
 Build শেষে APK Install বা Downloads-এ Save করার অপশন দেখাবে।
+
+## Release ও সাইন
+
+- Build APK: Native Gradle project-এ `assembleRelease`; Web project-এ WebView APK, তারপর private release signing.
+- Build AAB: Native Android Gradle project-এর `bundleRelease`; release signing Gradle-এ configured থাকতে হবে। Signed AAB যাচাই না হলে Downloads-এ কপি করবে না.
+- Web-only ZIP থেকে AAB সরাসরি তৈরি হয় না; Android Gradle project দরকার.
 
 ## সাইন ও যাচাই
 
