@@ -35,6 +35,7 @@ else
   printf '\n'
   [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
 fi
+KEY_PASS="${KEY_PASS:-$STORE_PASS}"
 mkdir -p "$ROOT/output" "$ROOT/tmp"
 NAME="$(basename "$APK")"
 BASE="${NAME%.*}"
