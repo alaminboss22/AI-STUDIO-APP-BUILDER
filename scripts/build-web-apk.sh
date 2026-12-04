@@ -47,8 +47,14 @@ publish_apk() {
       mkdir -p "$download_dir" || { echo "[ERROR] Could not create Download folder."; pause; return 1; }
       download_apk="$download_dir/$(basename "$output_apk")"
       if cp -f "$output_apk" "$download_apk" && [ -s "$download_apk" ]; then
-        echo "[SUCCESS] APK saved to phone Downloads:"
-        echo "  Download/AI-Studio-App-Builder/$(basename "$output_apk")"
+        echo
+        printf "\033[1;32m========== SUCCESS: APK SAVED ==========\033[0m\n"
+        printf "\033[1;32mAPK saved to phone Downloads:\033[0m\n"
+        printf "  \033[1;36mDownload/AI-Studio-App-Builder/$(basename "$output_apk")\033[0m\n"
+        printf "\033[1;32m=======================================\033[0m\n"
+        if command -v termux-notification >/dev/null 2>&1; then
+          termux-notification --title "SUCCESS: APK Saved" --content "$(basename "$output_apk") saved to Download/AI-Studio-App-Builder" --id 6102 --priority high 2>/dev/null || true
+        fi
       else
         echo "[ERROR] APK copy failed. Check shared-storage permission."
       fi
