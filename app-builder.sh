@@ -29,7 +29,7 @@ while true; do
   printf "${C_BORDER}╔══════════════════════════════════════════════════╗${C_RESET}\n"
   printf "${C_TITLE}       Android Build & Signer Toolkit${C_RESET}\n"
   printf "${C_BORDER}╟──────────────────────────────────────────────────╢${C_RESET}\n"
-  printf "[1;36m[1][0m  [1;37m🚀  Build APK[0m\n"
+  printf "[1;36m[1][0m  [1;37m🚀  Build Release APK[0m\n"
   printf "[1;32m[2][0m  [1;37m📦  Build AAB[0m\n"
   printf "[1;35m[3][0m  [1;37m🛡️  Sign APK[0m\n"
   printf "[1;33m[4][0m  [1;37m🔍  Verify APK Signature[0m\n"
