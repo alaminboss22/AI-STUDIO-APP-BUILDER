@@ -41,8 +41,14 @@ select_project(){
     base="${base%.[Zz][Ii][Pp]}"
     base="$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')"
     [ -n "$base" ] || base="ImportedProject"
-    dest="$ROOT/projects/$base"
-    [ ! -e "$dest" ] || { echo "[ERROR] Project folder already exists: $dest"; echo "Existing files were preserved. Rename the ZIP or remove/rename the imported folder yourself."; return 1; }
+    # Auto-select a unique project folder name; never overwrite existing imports.
+    local name="$base" number=2
+    dest="$ROOT/projects/$name"
+    while [ -e "$dest" ]; do
+      name="${base}-${number}"
+      dest="$ROOT/projects/$name"
+      number=$((number + 1))
+    done
     while IFS= read -r entry; do
       case "$entry" in
         /*|../*|*/../*|*/..|..|*\\*) echo "[ERROR] Unsafe ZIP entry rejected: $entry"; return 1 ;;
@@ -55,6 +61,7 @@ select_project(){
       return 1
     fi
     echo "[SUCCESS] ZIP automatically extracted to: $dest"
+    echo "[INFO] Project folder name selected automatically: $(basename "$dest")"
     echo "[INFO] Continuing with the selected build menu..."
     PROJECT="$dest"
   fi
