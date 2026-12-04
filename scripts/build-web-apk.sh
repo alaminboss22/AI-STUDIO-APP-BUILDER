@@ -57,17 +57,27 @@ if [ -n "$ANDROID_DIR" ]; then
   echo "[1/2] Run Gradle assembleRelease (single worker)"
   BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
   mkdir -p "$ROOT/logs"
-  # Temporarily raise Gradle Wrapper's default 10-second network timeout.
-  # Restore the imported project's original wrapper properties after each build.
+  LOCAL_PROPERTIES="$ANDROID_DIR/local.properties"
+  LOCAL_PROPERTIES_BACKUP="$ROOT/tmp/local-properties-$$.backup"
+  LOCAL_PROPERTIES_CREATED=0
+  if [ -f "$LOCAL_PROPERTIES" ]; then
+    cp -p "$LOCAL_PROPERTIES" "$LOCAL_PROPERTIES_BACKUP"
+    grep -v '^sdk.dir=' "$LOCAL_PROPERTIES" > "$ROOT/tmp/local-properties-$$.tmp" || true
+    mv "$ROOT/tmp/local-properties-$$.tmp" "$LOCAL_PROPERTIES"
+  else
+    LOCAL_PROPERTIES_CREATED=1
+  fi
+  printf 'sdk.dir=%s\n' "$ANDROID_HOME" >> "$LOCAL_PROPERTIES"
+
   WRAPPER_PROPERTIES="$ANDROID_DIR/gradle/wrapper/gradle-wrapper.properties"
-  WRAPPER_BACKUP="$ROOT/tmp/gradle-wrapper-properties-$.backup"
+  WRAPPER_BACKUP="$ROOT/tmp/gradle-wrapper-properties-$$.backup"
   WRAPPER_CHANGED=0
   if [ -f "$WRAPPER_PROPERTIES" ]; then
     cp -p "$WRAPPER_PROPERTIES" "$WRAPPER_BACKUP"
     if grep -q '^networkTimeout=' "$WRAPPER_PROPERTIES"; then
       sed -i 's/^networkTimeout=.*/networkTimeout=120000/' "$WRAPPER_PROPERTIES"
     else
-      printf '\\nnetworkTimeout=120000\\n' >> "$WRAPPER_PROPERTIES"
+      printf '\nnetworkTimeout=120000\n' >> "$WRAPPER_PROPERTIES"
     fi
     WRAPPER_CHANGED=1
   fi
@@ -76,6 +86,12 @@ if [ -n "$ANDROID_DIR" ]; then
       cp -p "$WRAPPER_BACKUP" "$WRAPPER_PROPERTIES"
       rm -f "$WRAPPER_BACKUP"
       WRAPPER_CHANGED=0
+    fi
+    if [ -f "$LOCAL_PROPERTIES_BACKUP" ]; then
+      cp -p "$LOCAL_PROPERTIES_BACKUP" "$LOCAL_PROPERTIES"
+      rm -f "$LOCAL_PROPERTIES_BACKUP"
+    elif [ "$LOCAL_PROPERTIES_CREATED" -eq 1 ]; then
+      rm -f "$LOCAL_PROPERTIES"
     fi
   }
   trap restore_wrapper_properties EXIT INT TERM
@@ -88,7 +104,7 @@ if [ -n "$ANDROID_DIR" ]; then
     BUILD_STATUS=\${PIPESTATUS[0]}
     set -e
     if [ "$BUILD_STATUS" -eq 0 ]; then break; fi
-    if ! grep -Eqi 'SocketTimeoutException|timed out|Downloading .*gradle.*zip|network.*timeout' "$BUILD_LOG"; then break; fi
+    if ! grep -Eqi 'SocketTimeoutException|Connect timed out|Downloading .*gradle.*zip|network.*timeout' "$BUILD_LOG"; then break; fi
     if [ "$attempt" -lt 3 ]; then
       echo "[RETRY] Gradle distribution/network timed out. Waiting 5 seconds before retry..."
       sleep 5
