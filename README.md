@@ -17,7 +17,6 @@ bash install.sh
 স্থাপন শেষ হলে চালাও:
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
@@ -42,7 +41,6 @@ bash install.sh
 স্থাপন শেষ হলে চালাও:
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
@@ -59,7 +57,6 @@ bash install.sh
 Update/install শেষ হলে Builder চালাতে:
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
