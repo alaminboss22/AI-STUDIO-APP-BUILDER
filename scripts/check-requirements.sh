@@ -4,7 +4,7 @@ echo "========== REQUIREMENT CHECK =========="
 echo "RAM: $(get_ram_mb) MB ($(ram_mode "$(get_ram_mb)"))"
 echo "Free storage:"
 df -h "$HOME" | tail -1
-for c in bash git curl unzip zip node npm java javac aapt2 d8 apksigner; do
+for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner; do
   if command -v "$c" >/dev/null 2>&1; then echo "[OK] $c: $(command -v "$c")"; else echo "[MISSING] $c"; fi
 done
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
