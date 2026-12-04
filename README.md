@@ -62,9 +62,9 @@ aiab
 
 ## প্রজেক্ট Import ও APK Build
 
-[1] Import Google AI Studio ZIP Project নির্বাচন করে ZIP ফাইল অথবা project folder import করো। Import করা ফাইল Builder-এর workspace-এ কপি হয়; মূল ফোল্ডার পরিবর্তন করা হয় না।
+Main menu-তে ছবির মতো compact toolkit options রাখা হয়েছে: [1] Build APK, [2] Build AAB, [3] Sign APK, [4] Verify APK Signature, [5] Check Build Environment, এবং [0] Exit।
 
-[2] Build APK এবং [3] Build Play Store AAB—দুটিতেই project folder path অথবা ZIP file path দিতে পারো। ZIP দিলে Builder স্বয়ংক্রিয়ভাবে workspace-এর projects folder-এ extract করে, তারপর নির্বাচিত build process চালায়। আগে [1] Import করতে হবে না। একই নামের imported folder থাকলে overwrite করবে না; নিরাপদে error দেখাবে।
+[1] Build APK ও [2] Build AAB—দুটিতেই project folder path অথবা ZIP file path দিতে পারো। ZIP দিলে Builder স্বয়ংক্রিয়ভাবে workspace-এর projects folder-এ extract করে, তারপর selected build চালায়। আলাদা Import menu বেছে নিতে হয় না। ZIP-এর নাম থেকেই folder name তৈরি হয়; একই নাম থাকলে নতুন numbered folder নেওয়া হয় এবং পুরোনো project/original ZIP overwrite হয় না।
 
 [2] Build APK অপশন এখন project type শনাক্ত করে:
 
@@ -91,7 +91,7 @@ $HOME/.ai-studio-app-builder/output/AI-Studio-App-debug.apk
 
 ## অ্যান্ড্রয়েড এসডিকে স্থাপন
 
-Web APK তৈরি করতে Android platform-এর `android.jar` দরকার। প্রথমবার মেনু থেকে [8] Setup Android SDK Platform নির্বাচন করো। এটি Google-এর official Android Platform API 35 ডাউনলোড করে:
+Web APK তৈরি করতে Android platform-এর `android.jar` দরকার। প্রথমবার Build APK নির্বাচন করলে Android SDK Platform না থাকলে setup স্বয়ংক্রিয়ভাবে শুরু হয়। এটি Google-এর official Android Platform API 35 ডাউনলোড করে:
 
 ```text
 $HOME/android-sdk/platforms/android-35/android.jar
@@ -109,6 +109,7 @@ Native Gradle project-এর জন্য Android SDK, Java এবং project-�
 - মূল project file না বদলে workspace-এ import
 - Low-memory build configuration ও build logs
 - Android SDK Platform API 35 setup helper
+- APK signing with a user-owned keystore and signature verification
 
 ## কম মেমরির ফোন
 
@@ -170,3 +171,7 @@ termux-setup-storage
 ```
 
 Accept the Android permission prompt, then run the build again. The APK will still remain in the Builder's private output folder even if the shared-storage copy fails.
+
+## APK Signing and Signature Verification
+
+Use menu option [3] Sign APK to select an existing APK and a private keystore. If you do not have a keystore, the tool can create a private release keystore after confirmation. The source APK is preserved; the signed copy is saved under the Builder output folder and may also be copied to Downloads. Keep the keystore and its password in a safe private backup. Option [4] Verify APK Signature checks the signature and displays certificate information.
