@@ -24,6 +24,12 @@ LAUNCH
 
 chmod +x "$BIN_DIR/aiab"
 
+# Install a launcher in Termux's default PATH so "aiab" works immediately.
+if [[ -n "${PREFIX:-}" && -d "$PREFIX/bin" && -w "$PREFIX/bin" ]]; then
+  cp "$BIN_DIR/aiab" "$PREFIX/bin/aiab"
+  chmod +x "$PREFIX/bin/aiab"
+fi
+
 printf '\033[1;36;40m==============================================\033[0m\n'
 printf '\033[1;36;40m          AI STUDIO APP BUILDER                \033[0m\n'
 printf '\033[1;32;40m       SUCCESS: INSTALLED SUCCESSFULLY         \033[0m\n'
