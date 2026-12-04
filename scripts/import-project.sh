@@ -2,17 +2,64 @@
 set -e
 source "$(dirname "$0")/common.sh"
 mkdir -p "$ROOT/projects"
+
 read -r -p "Enter ZIP path (or project folder path): " INPUT
-[ -e "$INPUT" ] || { echo "Input path does not exist."; pause; exit 1; }
-read -r -p "Project folder name: " NAME
-[ -n "$NAME" ] || { echo "Project name is required."; pause; exit 1; }
-DEST="$ROOT/projects/$NAME"
-[ ! -e "$DEST" ] || { echo "Destination already exists. Import cancelled to protect files."; pause; exit 1; }
-mkdir -p "$DEST"
-if [ -d "$INPUT" ]; then cp -a "$INPUT"/. "$DEST"/
-elif [[ "$INPUT" == *.zip ]]; then unzip -q "$INPUT" -d "$DEST"
-else echo "Use a ZIP file or directory."; rmdir "$DEST"; pause; exit 1
+INPUT="${INPUT/#\\~/$HOME}"
+[ -e "$INPUT" ] || { echo "[ERROR] Input path does not exist."; pause; exit 1; }
+
+# Automatically derive the project name from the ZIP or folder name.
+if [[ "$INPUT" == *.zip || "$INPUT" == *.ZIP ]]; then
+  BASE="$(basename "$INPUT")"
+  BASE="${BASE%.[Zz][Ii][Pp]}"
+elif [ -d "$INPUT" ]; then
+  BASE="$(basename "$(cd "$INPUT" && pwd)")"
+else
+  echo "[ERROR] Use a ZIP file or project directory."
+  pause
+  exit 1
 fi
-echo "Project imported: $DEST"
-echo "Original files were not modified."
+BASE="$(printf '%s' "$BASE" | tr -cd 'A-Za-z0-9._-')"
+[ -n "$BASE" ] || BASE="ImportedProject"
+
+# Avoid overwriting existing projects; create a numbered folder automatically.
+NAME="$BASE"
+DEST="$ROOT/projects/$NAME"
+N=2
+while [ -e "$DEST" ]; do
+  NAME="${BASE}-$N"
+  DEST="$ROOT/projects/$NAME"
+  N=$((N + 1))
+done
+
+mkdir -p "$DEST"
+if [ -d "$INPUT" ]; then
+  cp -a "$INPUT"/. "$DEST"/
+elif [[ "$INPUT" == *.zip || "$INPUT" == *.ZIP ]]; then
+  command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; rmdir "$DEST"; pause; exit 1; }
+  while IFS= read -r ENTRY; do
+    case "$ENTRY" in
+      /*|../*|*/../*|*/..|..|*\\*)
+        echo "[ERROR] Unsafe ZIP entry rejected: $ENTRY"
+        rmdir "$DEST" 2>/dev/null || true
+        pause
+        exit 1
+        ;;
+    esac
+  done < <(unzip -Z1 "$INPUT")
+  if ! unzip -q "$INPUT" -d "$DEST"; then
+    echo "[ERROR] ZIP extraction failed. Removing only the new empty/import folder."
+    rm -rf "$DEST"
+    pause
+    exit 1
+  fi
+else
+  echo "[ERROR] Unsupported input."
+  rmdir "$DEST" 2>/dev/null || true
+  pause
+  exit 1
+fi
+
+echo "[SUCCESS] Project imported: $DEST"
+echo "[INFO] Project folder name was selected automatically: $NAME"
+echo "[INFO] Existing project folders and original files were preserved."
 pause
