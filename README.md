@@ -42,7 +42,7 @@ aiab
 
 ## মেনু
 
-- `[1] Build APK` — Release APK তৈরি, private key দিয়ে সাইন ও যাচাই
+- `[1] Build Release APK` — Release APK তৈরি, private key দিয়ে সাইন ও যাচাই
 - `[2] Build AAB` — Gradle Release AAB তৈরি ও সিগনেচার যাচাই
 - `[3] Sign APK` — APK সাইন
 - `[4] Verify APK Signature` — সিগনেচার যাচাই
