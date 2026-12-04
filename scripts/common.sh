@@ -20,7 +20,9 @@ show_exit_screen(){
   printf '\n'
   printf '\n'
   printf '\033[1;33m  Press Enter to turn on AIAB again...\033[0m\n'
-  printf '\n'}
+  printf '\n'
+}
+
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
