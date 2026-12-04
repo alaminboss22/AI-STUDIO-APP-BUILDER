@@ -180,20 +180,25 @@ if [ -n "$ANDROID_DIR" ]; then
       pause
       exit 1
     fi
-    JAVA_REAL="$(readlink -f "$JAVA_BIN" 2>/dev/null || printf '%s' "$JAVA_BIN")"
-    JAVA_HOME="$(dirname "$(dirname "$JAVA_REAL")")"
-    if [ ! -x "$JAVA_HOME/bin/java" ]; then
-      JAVA_HOME="$(find "$PREFIX/lib/jvm" -maxdepth 3 -type f -name java -print 2>/dev/null | head -1 | xargs -r dirname | xargs -r dirname)"
+    # Ask the installed JVM for its own home directory. Termux Java may be
+    # exposed through wrapper/symlink paths, so dirname(readlink(java)) is unsafe.
+    JAVA_HOME="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^[[:space:]]*java.home = //p' | head -1)"
+    if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+      JAVA_REAL="$(readlink -f "$JAVA_BIN" 2>/dev/null || printf '%s' "$JAVA_BIN")"
+      JAVA_HOME="$(dirname "$(dirname "$JAVA_REAL")")"
     fi
-    if [ ! -x "$JAVA_HOME/bin/java" ]; then
-      echo "[ERROR] Could not resolve JAVA_HOME for sdkmanager. java command: $JAVA_BIN"
+    if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+      echo "[ERROR] Could not resolve a valid JDK home for sdkmanager."
+      echo "[DIAGNOSTIC] java command: $JAVA_BIN"
+      java -version 2>&1 || true
       echo "[FIX] Run: pkg install openjdk-21"
       pause
       exit 1
     fi
     export JAVA_HOME
     export PATH="$JAVA_HOME/bin:$PATH"
-    echo "[SDK FIX] JAVA_HOME=$JAVA_HOME"
+    echo "[SDK FIX] Verified JAVA_HOME=$JAVA_HOME"
+    "$JAVA_HOME/bin/java" -version
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version || {
       echo "[ERROR] sdkmanager cannot start with the detected Java runtime."
       pause
