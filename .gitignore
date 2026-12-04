@@ -1,0 +1,8 @@
+output/*
+logs/*
+tmp/*
+*.keystore
+local.properties
+.env
+.env.*
+!*.env.example

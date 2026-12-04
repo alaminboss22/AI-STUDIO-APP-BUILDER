@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+INSTALL_DIR="$HOME/.local/share/ai-studio-app-builder"
+BIN_DIR="$HOME/.local/bin"
+mkdir -p "$INSTALL_DIR" "$BIN_DIR"
+cp -a "$SOURCE_DIR"/. "$INSTALL_DIR"/
+chmod +x "$INSTALL_DIR/app-builder.sh" "$INSTALL_DIR"/scripts/*.sh
+cat > "$BIN_DIR/aiab" <<'LAUNCH'
+#!/data/data/com.termux/files/usr/bin/bash
+exec "$HOME/.local/share/ai-studio-app-builder/app-builder.sh" "$@"
+LAUNCH
+chmod +x "$BIN_DIR/aiab"
+echo "[SUCCESS] Installed AI Studio App Builder."
+echo "If command is not found, run:"
+echo '  export PATH="$HOME/.local/bin:$PATH"'
+echo "Then launch with: aiab"
