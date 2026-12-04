@@ -57,10 +57,45 @@ if [ -n "$ANDROID_DIR" ]; then
   echo "[1/2] Run Gradle assembleRelease (single worker)"
   BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
   mkdir -p "$ROOT/logs"
-  set +e
-  bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee "$BUILD_LOG"
-  BUILD_STATUS=${PIPESTATUS[0]}
-  set -e
+  # Temporarily raise Gradle Wrapper's default 10-second network timeout.
+  # Restore the imported project's original wrapper properties after each build.
+  WRAPPER_PROPERTIES="$ANDROID_DIR/gradle/wrapper/gradle-wrapper.properties"
+  WRAPPER_BACKUP="$ROOT/tmp/gradle-wrapper-properties-$.backup"
+  WRAPPER_CHANGED=0
+  if [ -f "$WRAPPER_PROPERTIES" ]; then
+    cp -p "$WRAPPER_PROPERTIES" "$WRAPPER_BACKUP"
+    if grep -q '^networkTimeout=' "$WRAPPER_PROPERTIES"; then
+      sed -i 's/^networkTimeout=.*/networkTimeout=120000/' "$WRAPPER_PROPERTIES"
+    else
+      printf '\\nnetworkTimeout=120000\\n' >> "$WRAPPER_PROPERTIES"
+    fi
+    WRAPPER_CHANGED=1
+  fi
+  restore_wrapper_properties() {
+    if [ "$WRAPPER_CHANGED" -eq 1 ] && [ -f "$WRAPPER_BACKUP" ]; then
+      cp -p "$WRAPPER_BACKUP" "$WRAPPER_PROPERTIES"
+      rm -f "$WRAPPER_BACKUP"
+      WRAPPER_CHANGED=0
+    fi
+  }
+  trap restore_wrapper_properties EXIT INT TERM
+
+  BUILD_STATUS=1
+  for attempt in 1 2 3; do
+    echo "[Gradle] Build attempt $attempt/3 (wrapper download timeout: 120 seconds)"
+    set +e
+    bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+    BUILD_STATUS=\${PIPESTATUS[0]}
+    set -e
+    if [ "$BUILD_STATUS" -eq 0 ]; then break; fi
+    if ! grep -Eqi 'SocketTimeoutException|timed out|Downloading .*gradle.*zip|network.*timeout' "$BUILD_LOG"; then break; fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "[RETRY] Gradle distribution/network timed out. Waiting 5 seconds before retry..."
+      sleep 5
+    fi
+  done
+  restore_wrapper_properties
+  trap - EXIT INT TERM
 
   # Gradle may report SDK packages whose licenses are not accepted or which are missing.
   # Read package IDs from its own error output, accept SDK licenses, install only those
