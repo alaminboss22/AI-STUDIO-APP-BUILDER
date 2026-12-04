@@ -26,27 +26,25 @@ while true; do
   printf "${C_INFO}  RAM: %s MB | Build Mode: %s${C_RESET}\n" "$ram" "$mode"
   printf "  Workspace: ${C_PATH}%s${C_RESET}\n" "$ROOT"
   printf "${C_BORDER}--------------------------------------------------${C_RESET}\n"
-  printf "  ${C_NUM}[1]${C_RESET} ${C_MENU}Import Google AI Studio ZIP Project${C_RESET}\n"
-  printf "  ${C_NUM}[2]${C_RESET} ${C_MENU}Build APK (Web or Android Gradle)${C_RESET}\n"
-  printf "  ${C_NUM}[3]${C_RESET} ${C_MENU}Build Play Store AAB (Gradle project)${C_RESET}\n"
-  printf "  ${C_NUM}[4]${C_RESET} ${C_MENU}Check Build Requirements${C_RESET}\n"
-  printf "  ${C_NUM}[5]${C_RESET} ${C_MENU}Open Workspace / Output${C_RESET}\n"
-  printf "  ${C_NUM}[6]${C_RESET} ${C_MENU}Build History / Logs${C_RESET}\n"
-  printf "  ${C_NUM}[7]${C_RESET} ${C_MENU}About / GitHub${C_RESET}\n"
-  printf "  ${C_NUM}[8]${C_RESET} ${C_MENU}Setup Android SDK Platform${C_RESET}\n"
-  printf "  ${C_EXIT}[0] Exit${C_RESET}\n"
+  printf "${C_BORDER}╔══════════════════════════════════════════════════╗${C_RESET}\n"
+  printf "${C_TITLE}       Android Build & Signer Toolkit${C_RESET}\n"
+  printf "${C_BORDER}╟──────────────────────────────────────────────────╢${C_RESET}\n"
+  printf "[1;36m[1][0m  [1;37m🚀  Build APK[0m\n"
+  printf "[1;32m[2][0m  [1;37m📦  Build AAB[0m\n"
+  printf "[1;35m[3][0m  [1;37m🛡️  Sign APK[0m\n"
+  printf "[1;33m[4][0m  [1;37m🔍  Verify APK Signature[0m\n"
+  printf "[1;32m[5][0m  [1;37m⚙️  Check Build Environment[0m\n"
+  printf "[1;31m[0][0m  [1;37m🚪  Exit[0m\n"
+  printf "[1;36m╚══════════════════════════════════════════════════╝[0m\n"
   printf "${C_BORDER}==================================================${C_RESET}\n"
   printf '\033[1;35mSelect an option: \033[0m'
   read -r choice
   case "$choice" in
-    1) "$SCRIPT_DIR/scripts/import-project.sh" ;;
-    2) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
-    3) "$SCRIPT_DIR/scripts/build-aab.sh" ;;
-    4) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
-    5) echo "Workspace: $ROOT"; echo "Output: $ROOT/output"; termux-open "$ROOT" 2>/dev/null || true; pause ;;
-    6) ls -lt "$ROOT/logs" 2>/dev/null | head -20; pause ;;
-    7) cat "$SCRIPT_DIR/README.md"; pause ;;
-    8) "$SCRIPT_DIR/scripts/setup-android-sdk.sh"; pause ;;
+    1) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
+    2) "$SCRIPT_DIR/scripts/build-aab.sh" ;;
+    3) "$SCRIPT_DIR/scripts/sign-apk.sh" ;;
+    4) "$SCRIPT_DIR/scripts/verify-apk-signature.sh" ;;
+    5) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
     0) show_exit_screen; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
