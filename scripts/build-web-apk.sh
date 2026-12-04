@@ -112,6 +112,28 @@ if [ -n "$ANDROID_DIR" ]; then
     exit "$BUILD_STATUS"
   fi
 
+  # Auto-create the project debug key when Gradle reports the missing standard debug keystore.
+  if grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
+    KEYSTORE_PATH="$(sed -nE "s/.*Keystore file [\047]([^\047]+)[\047] not found for signing config [\047]debugConfig[\047].*/\1/p" "$BUILD_LOG" | tail -1)"
+    case "$KEYSTORE_PATH" in
+      "$ANDROID_DIR"/*)
+        if [ ! -e "$KEYSTORE_PATH" ]; then
+          if ! command -v keytool >/dev/null 2>&1; then echo "[ERROR] keytool is missing. Install OpenJDK."; pause; exit 1; fi
+          echo "[SIGNING FIX] Creating Android standard debug keystore automatically..."
+          mkdir -p "$(dirname "$KEYSTORE_PATH")"
+          keytool -genkeypair -v -keystore "$KEYSTORE_PATH" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+        fi
+        echo "[SIGNING FIX] Retrying Gradle build with generated debug key..."
+        set +e
+        ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+        BUILD_STATUS=${PIPESTATUS[0]}
+        set -e
+        if [ "$BUILD_STATUS" -ne 0 ]; then echo "[ERROR] Gradle retry failed. Full log: $BUILD_LOG"; pause; exit "$BUILD_STATUS"; fi
+        ;;
+      *) echo "[ERROR] Missing keystore path is outside the selected imported project; refusing to write there: $KEYSTORE_PATH"; pause; exit 1 ;;
+    esac
+  fi
+
   APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
   [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
   mkdir -p "$ROOT/output"
