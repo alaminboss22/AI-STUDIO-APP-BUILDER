@@ -36,7 +36,48 @@ if [ -n "$ANDROID_DIR" ]; then
   export GRADLE_OPTS="${GRADLE_OPTS:-} -Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
   cd "$ANDROID_DIR"
   echo "[1/2] Run Gradle assembleDebug (single worker)"
-  ./gradlew --no-daemon --max-workers=1 assembleDebug
+  BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
+  mkdir -p "$ROOT/logs"
+  set +e
+  ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee "$BUILD_LOG"
+  BUILD_STATUS=${PIPESTATUS[0]}
+  set -e
+
+  # Gradle may report SDK packages whose licenses are not accepted or which are missing.
+  # Read package IDs from its own error output, accept SDK licenses, install only those
+  # requested packages, then retry the build once. This keeps arbitrary project SDK
+  # requirements supported without hard-coding a particular API level.
+  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi 'licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing' "$BUILD_LOG"; then
+    SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
+    if [ -z "$SDKMANAGER" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+      SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort | tail -1)"
+    fi
+    if [ -z "$SDKMANAGER" ] || [ ! -f "$SDKMANAGER" ]; then
+      echo "[ERROR] Gradle needs SDK packages/licenses, but sdkmanager was not found."
+      echo "Install Android SDK Command-line Tools, then retry. Build log: $BUILD_LOG"
+      pause
+      exit 1
+    fi
+    mapfile -t SDK_PACKAGES < <(grep -oE '(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+' "$BUILD_LOG" | sort -u)
+    if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
+      echo "[ERROR] SDK license/package failure detected, but no package IDs could be extracted."
+      echo "Review build log: $BUILD_LOG"
+      pause
+      exit 1
+    fi
+    echo "[SDK FIX] Accepting Android SDK licenses..."
+    yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+    echo "[SDK FIX] Installing packages requested by this project:"
+    printf '  - %s\\n' "${SDK_PACKAGES[@]}"
+    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
+    echo "[2/2] Retry Gradle assembleDebug after SDK setup"
+    ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+  elif [ "$BUILD_STATUS" -ne 0 ]; then
+    echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
+    pause
+    exit "$BUILD_STATUS"
+  fi
+
   APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
   [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
   mkdir -p "$ROOT/output"
