@@ -5,11 +5,11 @@ get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null ||
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
   echo "Projects in workspace:"
-  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
-  printf '\\033[1;36mEnter project folder path OR ZIP file path: \\033[0m'
+  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
+  printf '\033[1;36mEnter project folder path OR ZIP file path: \033[0m'
   read -r PROJECT
   [ -n "$PROJECT" ] || { echo "[ERROR] No project path entered."; return 1; }
-  PROJECT="${PROJECT/#\\~/$HOME}"
+  PROJECT="${PROJECT/#\~/$HOME}"
   if [[ "$PROJECT" != /* ]]; then PROJECT="$PWD/$PROJECT"; fi
 
   if [[ "$PROJECT" == *.zip || "$PROJECT" == *.ZIP ]]; then
