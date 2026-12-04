@@ -125,32 +125,15 @@ if [ -n "$ANDROID_DIR" ]; then
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleRelease after SDK setup"
     bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
-  elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
-    echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
+  elif [ "$BUILD_STATUS" -ne 0 ]; then
+    if grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
+      echo "[ERROR] This project requires a Gradle release keystore that is not configured/found."
+      echo "Configure its release signing, or remove the broken release signingConfig."
+      echo "AIAB will then apply its private release key to the generated APK."
+    fi
+    echo "[ERROR] Gradle release build failed. Full log: $BUILD_LOG"
     pause
     exit "$BUILD_STATUS"
-  fi
-
-  # Auto-create the project debug key when Gradle reports the missing standard release signing key.
-  if grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
-    KEYSTORE_PATH="$(grep -F "Keystore file '" "$BUILD_LOG" | sed "s/.*Keystore file '//; s/' not found for signing config 'releaseConfig'.*//" | tail -1)"
-    case "$KEYSTORE_PATH" in
-      "$ANDROID_DIR"/*)
-        if [ ! -e "$KEYSTORE_PATH" ]; then
-          if ! command -v keytool >/dev/null 2>&1; then echo "[ERROR] keytool is missing. Install OpenJDK."; pause; exit 1; fi
-          echo "[SIGNING FIX] Creating Android standard debug keystore automatically..."
-          mkdir -p "$(dirname "$KEYSTORE_PATH")"
-          keytool -genkeypair -v -keystore "$KEYSTORE_PATH" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-        fi
-        echo "[SIGNING FIX] Retrying Gradle build with generated debug key..."
-        set +e
-        bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
-        BUILD_STATUS=${PIPESTATUS[0]}
-        set -e
-        if [ "$BUILD_STATUS" -ne 0 ]; then echo "[ERROR] Gradle retry failed. Full log: $BUILD_LOG"; pause; exit "$BUILD_STATUS"; fi
-        ;;
-      *) echo "[ERROR] Missing keystore path is outside the selected imported project; refusing to write there: $KEYSTORE_PATH"; pause; exit 1 ;;
-    esac
   fi
 
   APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*release*.apk' -print 2>/dev/null | head -1)"
