@@ -75,7 +75,7 @@ fi
 if [ -n "$ANDROID_DIR" ]; then
   echo "[DETECTED] Native Android Gradle project: $ANDROID_DIR"
   command -v java >/dev/null || { echo "[ERROR] Java is missing. Install OpenJDK 21."; pause; exit 1; }
-  [ -x "$ANDROID_DIR/gradlew" ] || chmod +x "$ANDROID_DIR/gradlew"
+  # Shared Android storage may not preserve executable bits; invoke Gradle wrapper through Bash.
   export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
   export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
   export GRADLE_OPTS="${GRADLE_OPTS:-} -Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
@@ -84,7 +84,7 @@ if [ -n "$ANDROID_DIR" ]; then
   BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
   mkdir -p "$ROOT/logs"
   set +e
-  ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee "$BUILD_LOG"
+  bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee "$BUILD_LOG"
   BUILD_STATUS=${PIPESTATUS[0]}
   set -e
 
@@ -150,7 +150,7 @@ if [ -n "$ANDROID_DIR" ]; then
     printf '  - %s\n' "${SDK_PACKAGES[@]}"
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleDebug after SDK setup"
-    ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+    bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
   elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
     echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
     pause
@@ -170,7 +170,7 @@ if [ -n "$ANDROID_DIR" ]; then
         fi
         echo "[SIGNING FIX] Retrying Gradle build with generated debug key..."
         set +e
-        ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+        bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
         BUILD_STATUS=${PIPESTATUS[0]}
         set -e
         if [ "$BUILD_STATUS" -ne 0 ]; then echo "[ERROR] Gradle retry failed. Full log: $BUILD_LOG"; pause; exit "$BUILD_STATUS"; fi
