@@ -18,8 +18,7 @@ show_exit_screen(){
   printf '\033[1;35m Keep Creating. Keep Innovating.   \033[0m\n'
   printf '\033[1;36m╚══════════════════════════════════╝\033[0m\n'
   printf '\n'
-  printf '\n'
-  printf '\033[1;33m  Press Enter to turn on AIAB again...\033[0m\n'
+  printf '\033[1;33m  To launch again, type: aiab\033[0m\n'
   printf '\n'
 }
 
