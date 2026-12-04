@@ -12,58 +12,22 @@ if [ "$RAM" -lt 1800 ]; then echo "[WARNING] Very low available system memory. C
 publish_apk() {
   local source_apk="$1"
   local output_apk="$2"
-  local download_dir="$HOME/storage/downloads/AI-Studio-App-Builder"
-  local download_apk=""
-  mkdir -p "$ROOT/output"
-  cp -f "$source_apk" "$output_apk"
-  if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null; then
-    download_apk="$download_dir/$(basename "$output_apk")"
-    if cp -f "$output_apk" "$download_apk"; then
-      echo "[SUCCESS] APK copied to phone Downloads:"
-      echo "  Download/AI-Studio-App-Builder/$(basename "$output_apk")"
-    else
-      echo "[WARNING] Could not copy APK to shared Downloads. Enable storage with termux-setup-storage."
-    fi
-  else
-    echo "[WARNING] Shared Downloads is unavailable. Run termux-setup-storage, then build again."
-  fi
+  release_sign_apk "$source_apk" "$output_apk" || { echo "[ERROR] Release signing failed."; pause; return 1; }
+  local final_apk="$RELEASE_APK"
   echo
-  echo "APK BUILD COMPLETE"
-  echo "Private output: $output_apk"
+  echo "RELEASE APK BUILD COMPLETE"
+  echo "Signed APK: $final_apk"
+  echo "Saved in phone Downloads when shared storage is enabled."
   echo
-  echo "[1] Install APK"
-  echo "[2] Save APK to Download Folder"
+  echo "[1] Install Release APK"
   echo "[0] Return"
   read -r -p "Select an option: " choice
   case "$choice" in
-    1)
-      if [ -n "$download_apk" ] && [ -s "$download_apk" ]; then
-        termux-open "$download_apk" || echo "[INFO] Open this APK from your Downloads folder."
-      else
-        termux-open "$output_apk" || echo "[INFO] APK is saved in the Builder output folder."
-      fi
-      ;;
-    2)
-      mkdir -p "$download_dir" || { echo "[ERROR] Could not create Download folder."; pause; return 1; }
-      download_apk="$download_dir/$(basename "$output_apk")"
-      if cp -f "$output_apk" "$download_apk" && [ -s "$download_apk" ]; then
-        echo
-        printf "\033[1;32m========== SUCCESS: APK SAVED ==========\033[0m\n"
-        printf "\033[1;32mAPK saved to phone Downloads:\033[0m\n"
-        printf "  \033[1;36mDownload/AI-Studio-App-Builder/$(basename "$output_apk")\033[0m\n"
-        printf "\033[1;32m=======================================\033[0m\n"
-        if command -v termux-notification >/dev/null 2>&1; then
-          termux-notification --title "SUCCESS: APK Saved" --content "$(basename "$output_apk") saved to Download/AI-Studio-App-Builder" --id 6102 --priority high 2>/dev/null || true
-        fi
-      else
-        echo "[ERROR] APK copy failed. Check shared-storage permission."
-      fi
-      pause
-      ;;
+    1) termux-open "$final_apk" || echo "[INFO] Install it from Download/AI-Studio-App-Builder." ;;
     *) ;;
   esac
 }
-
+ 
 # Detect a project root without modifying the imported source.
 WEB_DIR=""
 ANDROID_DIR=""
@@ -192,8 +156,8 @@ if [ -n "$ANDROID_DIR" ]; then
   APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
   [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
   NAME="$(basename "$PROJECT")"
-  publish_apk "$APK" "$ROOT/output/$NAME-debug.apk"
-  echo "[NOTICE] Debug APK is for testing. Configure release signing before distribution."
+  publish_apk "$APK" "$ROOT/output/$NAME-release.apk"
+  echo "[NOTICE] APK is release-signed. Review app ID, icon, version, permissions and store policies before publishing."
   exit 0
 fi
 
@@ -266,5 +230,5 @@ KEY="$HOME/.debug.keystore"
 if [ ! -f "$KEY" ]; then keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AIAB Debug,O=AIAB,C=US" >/dev/null; fi
 apksigner sign --ks "$KEY" --ks-pass pass:android --key-pass pass:android --out "$OUT/app-signed.apk" "$OUT/app-unsigned.apk"
 apksigner verify "$OUT/app-signed.apk"
-publish_apk "$OUT/app-signed.apk" "$ROOT/output/AI-Studio-App-debug.apk"
-echo "[NOTICE] Debug signing is for testing. Use a private release keystore for distribution."
+publish_apk "$OUT/app-signed.apk" "$ROOT/output/AI-Studio-App-release.apk"
+echo "[NOTICE] Release signature is applied after the temporary build signature. Verify app branding and store requirements before publishing."
