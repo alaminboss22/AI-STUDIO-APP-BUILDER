@@ -85,6 +85,27 @@ Native Gradle project-এর জন্য Android SDK, Java এবং project-�
 
 কম মেমরির ফোনে build চলাকালে অন্য অ্যাপ বন্ধ রাখো। বড় project, Gradle dependency বা npm package install করতে অতিরিক্ত RAM ও storage লাগতে পারে। Build fail হলে [6] Build History / Logs থেকে সম্পূর্ণ log দেখো।
 
+## Native Android Build: Debug Signing Fix
+
+Native Android Gradle projects may fail at `:app:validateSigningDebug` when the project's configured debug keystore does not exist:
+
+```text
+Keystore file '<project>/debug.keystore' not found for signing config 'debugConfig'.
+```
+
+The Builder now detects this specific missing-debug-keystore error, automatically generates a standard Android debug keystore inside the selected imported project, and retries `assembleDebug`. No user-supplied keystore is needed for a normal debug/test APK. Release builds still require proper release signing configuration.
+
+A successful test on 2026-12-04 generated:
+
+```text
+$HOME/.ai-studio-app-builder/projects/purenote/debug.keystore
+$HOME/.ai-studio-app-builder/output/purenote-debug.apk
+```
+
+The retry completed with `BUILD SUCCESSFUL`.
+
+**Non-blocking SDK warning:** Some Android SDK tools may report that they understand SDK XML versions only up to 3 while encountering version 4 metadata. This warning did not prevent the tested APK from building. If the build succeeds and the APK is created, this message alone does not indicate a build failure.
+
 ## নিরাপত্তা
 
 - Import করার সময় original project folder অক্ষত থাকে।
