@@ -207,7 +207,7 @@ if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
 fi
 APP_LABEL_XML="$(printf '%s' "$APP_LABEL" | sed 's/\&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g')"
 VERSION_XML="$(printf '%s' "$VERSION_NAME" | sed 's/\&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g')"
-cat > "$WRAP/AndroidManifest.xml" <<'MAN'
+cat > "$WRAP/AndroidManifest.xml" <<MAN
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$APP_ID">
  <uses-permission android:name="android.permission.INTERNET"/>
  <application android:label="$APP_LABEL_XML" android:theme="@style/AppTheme" android:usesCleartextTraffic="true">
