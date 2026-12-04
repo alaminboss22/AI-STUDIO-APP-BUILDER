@@ -36,11 +36,47 @@ select_project(){
   if [[ "$PROJECT" == *.zip || "$PROJECT" == *.ZIP ]]; then
     [ -f "$PROJECT" ] || { echo "[ERROR] ZIP file not found: $PROJECT"; return 1; }
     command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; return 1; }
-    local zip_file="$PROJECT" base dest entry
+
+    local zip_file="$PROJECT" base dest entry zip_list zip_error
     base="$(basename "$zip_file")"
     base="${base%.[Zz][Ii][Pp]}"
     base="$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')"
     [ -n "$base" ] || base="ImportedProject"
+
+    # Check Android shared-storage access and ZIP integrity BEFORE creating an import folder.
+    mkdir -p "$ROOT/tmp" || { echo "[ERROR] Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
+    zip_list="$ROOT/tmp/zip-list-$$.txt"
+    zip_error="$ROOT/tmp/zip-error-$$.txt"
+    if ! unzip -tq "$zip_file" >/dev/null 2>"$zip_error"; then
+      echo "[ERROR] Cannot read or validate the selected ZIP: $zip_file"
+      if grep -qiE 'permission denied|operation not permitted|cannot open' "$zip_error"; then
+        echo "[FIX] Android has not granted Termux access to this Download file."
+        echo "Run this command in Termux, tap Allow in the Android permission popup:"
+        echo "  termux-setup-storage"
+        echo "Then check the file and retry:"
+        echo "  ls -lh \"$HOME/storage/downloads/$(basename "$zip_file")\""
+      else
+        echo "[DETAIL] ZIP may be damaged, incomplete, or not a valid ZIP archive."
+        sed -n '1,3p' "$zip_error"
+      fi
+      rm -f "$zip_list" "$zip_error"
+      return 1
+    fi
+    if ! unzip -Z1 "$zip_file" >"$zip_list" 2>"$zip_error"; then
+      echo "[ERROR] Could not list ZIP contents. No project folder was created."
+      sed -n '1,3p' "$zip_error"
+      rm -f "$zip_list" "$zip_error"
+      return 1
+    fi
+
+    # Reject path traversal before extraction.
+    while IFS= read -r entry; do
+      case "$entry" in
+        /*|../*|*/../*|*/..|..|*\\*) echo "[ERROR] Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
+      esac
+    done < "$zip_list"
+    rm -f "$zip_list" "$zip_error"
+
     # Auto-select a unique project folder name; never overwrite existing imports.
     local name="$base" number=2
     dest="$ROOT/projects/$name"
@@ -49,12 +85,7 @@ select_project(){
       dest="$ROOT/projects/$name"
       number=$((number + 1))
     done
-    while IFS= read -r entry; do
-      case "$entry" in
-        /*|../*|*/../*|*/..|..|*\\*) echo "[ERROR] Unsafe ZIP entry rejected: $entry"; return 1 ;;
-      esac
-    done < <(unzip -Z1 "$zip_file") || { echo "[ERROR] Could not read ZIP contents."; return 1; }
-    mkdir -p "$dest"
+    mkdir -p "$dest" || { echo "[ERROR] Cannot create import folder: $dest"; return 1; }
     if ! unzip -q "$zip_file" -d "$dest"; then
       echo "[ERROR] ZIP extraction failed. Removing only this newly created import folder."
       rm -rf "$dest"
