@@ -37,7 +37,7 @@ if [ -n "$ANDROID_DIR" ]; then
   cd "$ANDROID_DIR"
   echo "[1/2] Run Gradle assembleDebug (single worker)"
   ./gradlew --no-daemon --max-workers=1 assembleDebug
-  APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/debug/*.apk' -print 2>/dev/null | head -1)"
+  APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*debug*.apk' -print 2>/dev/null | head -1)"
   [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no debug APK was found."; pause; exit 1; }
   mkdir -p "$ROOT/output"
   NAME="$(basename "$PROJECT")"
