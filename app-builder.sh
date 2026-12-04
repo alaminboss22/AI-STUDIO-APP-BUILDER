@@ -8,25 +8,36 @@ while true; do
   clear 2>/dev/null || true
   ram="$(get_ram_mb)"
   mode="$(ram_mode "$ram")"
-  echo "=================================================="
-  echo "           AI STUDIO APP BUILDER"
-  echo "                 TERMUX TOOL"
-  echo "=================================================="
-  echo "                 Created by Al Amin"
-  echo "  RAM: ${ram} MB | Build Mode: $mode"
-  echo "  Workspace: $ROOT"
-  echo "--------------------------------------------------"
-  echo "  [1] Import Google AI Studio ZIP Project"
-  echo "  [2] Build APK (Web or Android Gradle)"
-  echo "  [3] Build Play Store AAB (Gradle project)"
-  echo "  [4] Check Build Requirements"
-  echo "  [5] Open Workspace / Output"
-  echo "  [6] Build History / Logs"
-  echo "  [7] About / GitHub"
-  echo "  [8] Setup Android SDK Platform"
-  echo "  [0] Exit"
-  echo "=================================================="
-  read -r -p "Select an option: " choice
+  C_RESET='\\033[0m'
+  C_BORDER='\\033[1;36m'
+  C_TITLE='\\033[1;35m'
+  C_BRAND='\\033[1;31m'
+  C_AUTHOR='\\033[1;33m'
+  C_INFO='\\033[1;32m'
+  C_PATH='\\033[0;36m'
+  C_NUM='\\033[1;33m'
+  C_MENU='\\033[1;37m'
+  C_EXIT='\\033[1;31m'
+  printf "${C_BORDER}==================================================${C_RESET}\\n"
+  printf "${C_TITLE}           AI STUDIO APP BUILDER${C_RESET}\\n"
+  printf "${C_BRAND}                 TERMUX TOOL${C_RESET}\\n"
+  printf "${C_BORDER}==================================================${C_RESET}\\n"
+  printf "${C_AUTHOR}                 Created by Al Amin${C_RESET}\\n"
+  printf "${C_INFO}  RAM: %s MB | Build Mode: %s${C_RESET}\\n" "$ram" "$mode"
+  printf "  Workspace: ${C_PATH}%s${C_RESET}\\n" "$ROOT"
+  printf "${C_BORDER}--------------------------------------------------${C_RESET}\\n"
+  printf "  ${C_NUM}[1]${C_RESET} ${C_MENU}Import Google AI Studio ZIP Project${C_RESET}\\n"
+  printf "  ${C_NUM}[2]${C_RESET} ${C_MENU}Build APK (Web or Android Gradle)${C_RESET}\\n"
+  printf "  ${C_NUM}[3]${C_RESET} ${C_MENU}Build Play Store AAB (Gradle project)${C_RESET}\\n"
+  printf "  ${C_NUM}[4]${C_RESET} ${C_MENU}Check Build Requirements${C_RESET}\\n"
+  printf "  ${C_NUM}[5]${C_RESET} ${C_MENU}Open Workspace / Output${C_RESET}\\n"
+  printf "  ${C_NUM}[6]${C_RESET} ${C_MENU}Build History / Logs${C_RESET}\\n"
+  printf "  ${C_NUM}[7]${C_RESET} ${C_MENU}About / GitHub${C_RESET}\\n"
+  printf "  ${C_NUM}[8]${C_RESET} ${C_MENU}Setup Android SDK Platform${C_RESET}\\n"
+  printf "  ${C_EXIT}[0] Exit${C_RESET}\\n"
+  printf "${C_BORDER}==================================================${C_RESET}\\n"
+  printf '\\033[1;35mSelect an option: \\033[0m'
+  read -r choice
   case "$choice" in
     1) "$SCRIPT_DIR/scripts/import-project.sh" ;;
     2) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
