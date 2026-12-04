@@ -32,7 +32,8 @@ AAB="$(find "$PROJECT" -type f -path '*/build/outputs/bundle/release/*.aab' -pri
 [ -s "$AAB" ] || { echo "[ERROR] Gradle finished, but release AAB was not found."; pause; exit 1; }
 
 # Keep a valid Gradle-signed bundle; sign unsigned bundles using the AIAB release key.
-if jarsigner -verify "$AAB" >/dev/null 2>&1; then
+VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
+if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
   echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
 else
   KEYSTORE="$HOME/.aiab-release.keystore"
@@ -67,7 +68,8 @@ else
   fi
   unset AIAB_STORE_PASS AIAB_KEY_PASS STORE_PASS KEY_PASS
 fi
-if ! jarsigner -verify "$AAB" >/dev/null 2>&1; then
+VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
+if ! printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
   echo "[ERROR] AAB signature verification failed. Not exporting."
   pause
   exit 1
@@ -78,6 +80,7 @@ APP_NAME="$(basename "$PROJECT")"
 OUTPUT="$ROOT/output/$APP_NAME-release.aab"
 if [ -e "$OUTPUT" ]; then OUTPUT="$ROOT/output/$APP_NAME-release-$(date +%Y%m%d-%H%M%S).aab"; fi
 cp "$AAB" "$OUTPUT"
+case "$AAB" in "$ROOT/tmp/aiab-release-"*.aab) rm -f "$AAB" ;; esac
 if [ -d "$HOME/storage/downloads" ] && mkdir -p "$HOME/storage/downloads/AI-Studio-App-Builder" 2>/dev/null && cp "$OUTPUT" "$HOME/storage/downloads/AI-Studio-App-Builder/"; then
   echo "Phone: Download/AI-Studio-App-Builder/$(basename "$OUTPUT")"
 else
@@ -86,5 +89,5 @@ fi
 echo
 echo "[SUCCESS] Signed Release AAB created and verified."
 echo "Output: $OUTPUT"
-[REMINDER] Check package ID, version, app icon, listing, privacy and Play Console requirements."
+echo "[REMINDER] Check package ID, version, app icon, listing, privacy and Play Console requirements."
 pause
