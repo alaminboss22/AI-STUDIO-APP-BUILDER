@@ -106,7 +106,7 @@ if [ -n "$ANDROID_DIR" ]; then
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleDebug after SDK setup"
     ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
-  elif [ "$BUILD_STATUS" -ne 0 ]; then
+  elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
     echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
     pause
     exit "$BUILD_STATUS"
@@ -114,7 +114,7 @@ if [ -n "$ANDROID_DIR" ]; then
 
   # Auto-create the project debug key when Gradle reports the missing standard debug keystore.
   if grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
-    KEYSTORE_PATH="$(sed -nE "s/.*Keystore file [\047]([^\047]+)[\047] not found for signing config [\047]debugConfig[\047].*/\1/p" "$BUILD_LOG" | tail -1)"
+    KEYSTORE_PATH="$(grep -F "Keystore file '" "$BUILD_LOG" | sed "s/.*Keystore file '//; s/' not found for signing config 'debugConfig'.*//" | tail -1)"
     case "$KEYSTORE_PATH" in
       "$ANDROID_DIR"/*)
         if [ ! -e "$KEYSTORE_PATH" ]; then
