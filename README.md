@@ -21,14 +21,44 @@ export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
 
-## নতুন সংস্করণ যুক্ত করা
+## নতুন সংস্করণ যুক্ত করা / Update
 
-আগে থেকে প্রকল্পটি ক্লোন করা থাকলে:
+**Builder menu-তে থাকলে আগে [0] Return নির্বাচন করে menu থেকে সম্পূর্ণ বের হও।** Termux shell prompt (যেমন `~/<p align="center">
+  <img src="assets/branding/AI-Studio-App-Builder-Banner.png" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
+</p>
+
+## স্থাপন
+
+টার্মাক্সে নিচের নির্দেশগুলো একে একে চালাও:
 
 ```bash
-cd "$HOME/AI-STUDIO-APP-BUILDER"
-git pull --ff-only
+pkg update
+pkg install git bash nodejs-lts openjdk-21 unzip zip
+git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
+cd AI-STUDIO-APP-BUILDER
 bash install.sh
+```
+
+স্থাপন শেষ হলে চালাও:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+aiab
+```
+
+) ফিরে আসার পরেই update command চালাবে। Menu-এর `Select an option:` prompt-এ Git command লিখবে না।
+
+আগে থেকে project clone করা থাকলে Termux shell-এ এই command চালাও:
+
+```bash
+cd "$HOME/AI-STUDIO-APP-BUILDER" &&
+git pull --ff-only &&
+bash install.sh
+```
+
+Update/install শেষ হলে Builder চালাতে:
+
+```bash
 export PATH="$HOME/.local/bin:$PATH"
 aiab
 ```
