@@ -18,7 +18,7 @@ cd AI-STUDIO-APP-BUILDER
 bash install.sh
 ```
 
-স্থাপন শেষে চালাও:
+ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
 ```bash
 aiab
@@ -94,7 +94,7 @@ Build শেষে APK Install বা Downloads-এ Save করার অপশ�
 ## Release ও সাইন
 
 - Build APK: Native Gradle project-এ `assembleRelease`; Web project-এ WebView APK, তারপর private release signing.
-- Build AAB: Native Android Gradle project-এর `bundleRelease`; release signing Gradle-এ configured থাকতে হবে। Signed AAB যাচাই না হলে Downloads-এ কপি করবে না.
+- Build AAB: Native Android Gradle project-এর `bundleRelease`; Gradle আগে সাইন করলে তা যাচাই করে, unsigned হলে AIAB private release key দিয়ে সাইন করে। যাচাই না হলে Downloads-এ কপি করবে না.
 - Web-only ZIP থেকে AAB সরাসরি তৈরি হয় না; Android Gradle project দরকার.
 
 ## সাইন ও যাচাই
