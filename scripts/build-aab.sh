@@ -38,7 +38,7 @@ if ! jarsigner -verify -verbose -certs "$AAB" >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$ROOT/output" "$HOME/storage/downloads/AI-Studio-App-Builder"
+mkdir -p "$ROOT/output"
 APP_NAME="$(basename "$PROJECT")"
 OUTPUT="$ROOT/output/$APP_NAME-release.aab"
 if [ -e "$OUTPUT" ]; then OUTPUT="$ROOT/output/$APP_NAME-release-$(date +%Y%m%d-%H%M%S).aab"; fi
