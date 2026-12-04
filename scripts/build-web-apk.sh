@@ -58,7 +58,7 @@ if [ -n "$ANDROID_DIR" ]; then
   BUILD_LOG="$ROOT/logs/native-build-$(date +%Y%m%d-%H%M%S).log"
   mkdir -p "$ROOT/logs"
   set +e
-  bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee "$BUILD_LOG"
+  bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee "$BUILD_LOG"
   BUILD_STATUS=${PIPESTATUS[0]}
   set -e
 
@@ -123,8 +123,8 @@ if [ -n "$ANDROID_DIR" ]; then
     echo "[SDK FIX] Installing packages requested by this project:"
     printf '  - %s\n' "${SDK_PACKAGES[@]}"
     "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
-    echo "[2/2] Retry Gradle assembleDebug after SDK setup"
-    bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+    echo "[2/2] Retry Gradle assembleRelease after SDK setup"
+    bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
   elif [ "$BUILD_STATUS" -ne 0 ] && ! grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
     echo "[ERROR] Gradle build failed. Full log: $BUILD_LOG"
     pause
@@ -132,8 +132,8 @@ if [ -n "$ANDROID_DIR" ]; then
   fi
 
   # Auto-create the project debug key when Gradle reports the missing standard release signing key.
-  if grep -Eqi "Keystore file .* not found for signing config .debugConfig." "$BUILD_LOG"; then
-    KEYSTORE_PATH="$(grep -F "Keystore file '" "$BUILD_LOG" | sed "s/.*Keystore file '//; s/' not found for signing config 'debugConfig'.*//" | tail -1)"
+  if grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
+    KEYSTORE_PATH="$(grep -F "Keystore file '" "$BUILD_LOG" | sed "s/.*Keystore file '//; s/' not found for signing config 'releaseConfig'.*//" | tail -1)"
     case "$KEYSTORE_PATH" in
       "$ANDROID_DIR"/*)
         if [ ! -e "$KEYSTORE_PATH" ]; then
@@ -144,7 +144,7 @@ if [ -n "$ANDROID_DIR" ]; then
         fi
         echo "[SIGNING FIX] Retrying Gradle build with generated debug key..."
         set +e
-        bash ./gradlew --no-daemon --max-workers=1 assembleDebug 2>&1 | tee -a "$BUILD_LOG"
+        bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
         BUILD_STATUS=${PIPESTATUS[0]}
         set -e
         if [ "$BUILD_STATUS" -ne 0 ]; then echo "[ERROR] Gradle retry failed. Full log: $BUILD_LOG"; pause; exit "$BUILD_STATUS"; fi
