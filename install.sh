@@ -32,3 +32,4 @@ printf '\033[1;32mInstalled: AI Studio App Builder\033[0m\n'
 echo "If command is not found, run:"
 echo '  export PATH="$HOME/.local/bin:$PATH"'
 printf '\033[1;36mThen launch with: \033[1;33maiab\033[0m\n'
+echo
