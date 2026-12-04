@@ -64,6 +64,8 @@ aiab
 
 [1] Import Google AI Studio ZIP Project নির্বাচন করে ZIP ফাইল অথবা project folder import করো। Import করা ফাইল Builder-এর workspace-এ কপি হয়; মূল ফোল্ডার পরিবর্তন করা হয় না।
 
+[2] Build APK এবং [3] Build Play Store AAB—দুটিতেই project folder path অথবা ZIP file path দিতে পারো। ZIP দিলে Builder স্বয়ংক্রিয়ভাবে workspace-এর projects folder-এ extract করে, তারপর নির্বাচিত build process চালায়। আগে [1] Import করতে হবে না। একই নামের imported folder থাকলে overwrite করবে না; নিরাপদে error দেখাবে।
+
 [2] Build APK অপশন এখন project type শনাক্ত করে:
 
 | Project type | Required files | Build method |
