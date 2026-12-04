@@ -47,7 +47,7 @@ while true; do
     6) ls -lt "$ROOT/logs" 2>/dev/null | head -20; pause ;;
     7) cat "$SCRIPT_DIR/README.md"; pause ;;
     8) "$SCRIPT_DIR/scripts/setup-android-sdk.sh"; pause ;;
-    0) exit 0 ;;
+    0) show_exit_screen; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
 done
