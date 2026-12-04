@@ -1,3 +1,10 @@
+
+
+<p align="center">
+  <img src="assets/branding/AI-Studio-App-Builder-Banner.png" alt="AI Studio App Builder Banner" width="100%">
+</p>
+
+
 # AI Studio App Builder — Termux Tool
 
 **Created by Al Amin**  
