@@ -24,9 +24,10 @@ LAUNCH
 
 chmod +x "$BIN_DIR/aiab"
 
-printf '\033[1;32;40m==============================================\033[0m\n'
+printf '\033[1;36;40m==============================================\033[0m\n'
+printf '\033[1;36;40m          AI STUDIO APP BUILDER                \033[0m\n'
 printf '\033[1;32;40m       SUCCESS: INSTALLED SUCCESSFULLY         \033[0m\n'
-printf '\033[1;32;40m==============================================\033[0m\n'
+printf '\033[1;36;40m==============================================\033[0m\n'
 printf '\033[1;32mInstalled: AI Studio App Builder\033[0m\n'
 echo "If command is not found, run:"
 echo '  export PATH="$HOME/.local/bin:$PATH"'
