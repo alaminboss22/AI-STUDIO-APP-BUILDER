@@ -43,10 +43,13 @@ APP_NAME="$(basename "$PROJECT")"
 OUTPUT="$ROOT/output/$APP_NAME-release.aab"
 if [ -e "$OUTPUT" ]; then OUTPUT="$ROOT/output/$APP_NAME-release-$(date +%Y%m%d-%H%M%S).aab"; fi
 cp "$AAB" "$OUTPUT"
-cp "$OUTPUT" "$HOME/storage/downloads/AI-Studio-App-Builder/"
+if [ -d "$HOME/storage/downloads" ] && mkdir -p "$HOME/storage/downloads/AI-Studio-App-Builder" 2>/dev/null && cp "$OUTPUT" "$HOME/storage/downloads/AI-Studio-App-Builder/"; then
+  echo "Phone: Download/AI-Studio-App-Builder/$(basename "$OUTPUT")"
+else
+  echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+fi
 echo
 echo "[SUCCESS] Signed Release AAB created and verified."
 echo "Output: $OUTPUT"
-echo "Phone: Download/AI-Studio-App-Builder/$(basename "$OUTPUT")"
-echo "[REMINDER] Check package ID, version, app icon, listing, privacy and Play Console requirements."
+[REMINDER] Check package ID, version, app icon, listing, privacy and Play Console requirements."
 pause
