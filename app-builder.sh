@@ -23,6 +23,7 @@ while true; do
   echo "  [5] Open Workspace / Output"
   echo "  [6] Build History / Logs"
   echo "  [7] About / GitHub"
+  echo "  [8] Setup Android SDK Platform"
   echo "  [0] Exit"
   echo "=================================================="
   read -r -p "Select an option: " choice
@@ -34,6 +35,7 @@ while true; do
     5) echo "Workspace: $ROOT"; echo "Output: $ROOT/output"; termux-open "$ROOT" 2>/dev/null || true; pause ;;
     6) ls -lt "$ROOT/logs" 2>/dev/null | head -20; pause ;;
     7) cat "$SCRIPT_DIR/README.md"; pause ;;
+    8) "$SCRIPT_DIR/scripts/setup-android-sdk.sh"; pause ;;
     0) exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
