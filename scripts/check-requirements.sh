@@ -15,7 +15,7 @@ elif [ -s "$SDK/android.jar" ]; then
   echo "[OK] Legacy android.jar: $SDK/android.jar"
 else
   echo "[MISSING] Android SDK Platform (android.jar)"
-  echo "Run menu option [8] Setup Android SDK Platform."
+  echo "Select Build APK; SDK setup starts automatically if needed."
 fi
 echo "Note: Requirements vary by project and Android build method."
 pause
