@@ -18,7 +18,8 @@ show_exit_screen(){
   printf '\033[1;35m Keep Creating. Keep Innovating.   \033[0m\n'
   printf '\033[1;36m╚══════════════════════════════════╝\033[0m\n'
   printf '\n'
-  printf '\033[1;33m  To launch AIAB again, type: \033[1;32maiab\033[0m\n'
+  printf '\n'
+  printf '\033[1;33m  Press Enter to turn on AIAB again...\033[0m\n'
   printf '\n'}
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
