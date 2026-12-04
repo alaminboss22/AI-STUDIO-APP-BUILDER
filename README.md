@@ -113,3 +113,31 @@ The retry completed with `BUILD SUCCESSFUL`.
 - Password, API key বা signing keystore source code/repository-তে commit করো না।
 
 **নির্মাতা: আল আমিন** · **লাইসেন্স: MIT**
+
+## APK Save Location and Install Menu
+
+After a successful Web APK or native Android debug build, the Builder keeps a copy in its private output folder and, when Termux shared-storage access is enabled, copies another APK to the phone's Downloads folder:
+
+```text
+Phone storage/Download/AI-Studio-App-Builder/<app-name>-debug.apk
+```
+
+In Termux, the shared folder is accessed through:
+
+```text
+$HOME/storage/downloads/AI-Studio-App-Builder/
+```
+
+When the build finishes, the Builder displays:
+
+- `[1] Install APK` — opens Android's package installer for the generated APK.
+- `[2] Open Download Folder` — opens the APK folder so the user can find, share, or install it later.
+- `[0] Return` — returns to the Builder menu.
+
+If shared Downloads is not available, enable Termux storage permission once:
+
+```bash
+termux-setup-storage
+```
+
+Accept the Android permission prompt, then run the build again. The APK will still remain in the Builder's private output folder even if the shared-storage copy fails.
