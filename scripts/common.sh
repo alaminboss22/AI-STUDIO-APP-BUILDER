@@ -202,13 +202,13 @@ prepare_release_signing(){
   AIAB_SIGNING_ALIAS="$requested_alias"
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder."; return 1; }
 
-  printf '\\n\\033[1;36m🔐 SIGNING SETUP\\033[0m\\n'
-  printf '\\033[1;37mChecking AIAB signing key...\\033[0m\\n'
+  printf '\n\033[1;36m🔐 SIGNING SETUP\033[0m\n'
+  printf '\033[1;37mChecking AIAB signing key...\033[0m\n'
   if [ -f "$KEYSTORE_PATH" ]; then
-    printf '\\033[1;32m✓ AIAB key FOUND\\033[0m\\n'
-    printf '\\033[1;37mKey: %s  |  Alias: %s\\033[0m\\n' "$(basename "$KEYSTORE_PATH")" "$AIAB_SIGNING_ALIAS"
-    read -r -s -p $'\\033[1;33mSaved key password (hidden): \\033[0m' store_pass
-    printf '\\n'
+    printf '\033[1;32m✓ AIAB key FOUND\033[0m\n'
+    printf '\033[1;37mKey: %s  |  Alias: %s\033[0m\n' "$(basename "$KEYSTORE_PATH")" "$AIAB_SIGNING_ALIAS"
+    read -r -s -p $'\033[1;33mSaved key password (hidden): \033[0m' store_pass
+    printf '\n'
     key_pass="$store_pass"
     export AIAB_CHECK_STORE="$store_pass"
     if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$AIAB_SIGNING_ALIAS" >/dev/null 2>&1; then
@@ -218,16 +218,16 @@ prepare_release_signing(){
     fi
     unset AIAB_CHECK_STORE
   else
-    printf '\\033[1;31m✗ AIAB key NOT FOUND\\033[0m\\n'
-    printf '\\033[1;37mCreate a new AIAB signing key? [Y/n]: \\033[0m'
+    printf '\033[1;31m✗ AIAB key NOT FOUND\033[0m\n'
+    printf '\033[1;37mCreate a new AIAB signing key? [Y/n]: \033[0m'
     read -r answer
     case "$answer" in
       ""|y|Y|yes|YES|Yes) ;;
       *) error "Signing setup cancelled. No key was created."; return 1 ;;
     esac
     while :; do
-      read -r -s -p $'\\033[1;33mCreate password (6+ characters, hidden): \\033[0m' store_pass
-      printf '\\n'
+      read -r -s -p $'\033[1;33mCreate password (6+ characters, hidden): \033[0m' store_pass
+      printf '\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
       error "Password must be at least 6 characters. Try again."
       unset store_pass
@@ -240,13 +240,13 @@ prepare_release_signing(){
       return 1
     fi
     unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
-    printf '\\033[1;32m✓ New signing key created.\\033[0m\\n'
-    printf '\\033[1;33mSave a secure backup of the key and password.\\033[0m\\n'
+    printf '\033[1;32m✓ New signing key created.\033[0m\n'
+    printf '\033[1;33mSave a secure backup of the key and password.\033[0m\n'
   fi
   export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
   export AIAB_SIGNING_ALIAS AIAB_SIGNING_READY=1
   unset store_pass key_pass
-  printf '\\033[1;32m✓ Key verified. Starting build...\\033[0m\\n\\n'
+  printf '\033[1;32m✓ Key verified. Starting build...\033[0m\n\n'
 }
 
 # Sign an APK with a private release key; never modify the source APK.
