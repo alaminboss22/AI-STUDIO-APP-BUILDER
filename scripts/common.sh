@@ -146,6 +146,29 @@ highlight_build_errors(){
   }'
 }
 
+
+# Select a release artifact deterministically. Prefer the conventional app module;
+# when multiple variants remain, ask rather than silently exporting the wrong app.
+select_gradle_release_artifact(){
+  local kind="$1" project_dir="$2" file choice i
+  local -a files=() preferred=() candidates=()
+  mapfile -t files < <(find "$project_dir" -type f \
+    -path "*/build/outputs/*/release/*.$kind" -print 2>/dev/null | sort)
+  [ "${#files[@]}" -gt 0 ] || { error "No release .$kind artifact was found."; return 1; }
+  for file in "${files[@]}"; do
+    case "$file" in */app/build/outputs/*/release/*) preferred+=("$file") ;; esac
+  done
+  if [ "${#preferred[@]}" -gt 0 ]; then candidates=("${preferred[@]}"); else candidates=("${files[@]}"); fi
+  if [ "${#candidates[@]}" -eq 1 ]; then printf '%s' "${candidates[0]}"; return 0; fi
+  printf '\\n[SELECT] Multiple release %s artifacts detected; choose the intended output:\\n' "$kind" >&2
+  for i in "${!candidates[@]}"; do printf '  [%s] %s\\n' "$((i+1))" "${candidates[$i]}" >&2; done
+  read -r -p "Artifact number [1-${#candidates[@]}]: " choice
+  [[ "$choice" =~ ^[1-9][0-9]*$ ]] && [ "$choice" -le "${#candidates[@]}" ] || {
+    error "Invalid artifact selection. Nothing was exported."; return 1;
+  }
+  printf '%s' "${candidates[$((choice-1))]}"
+}
+
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 
 # Collect/create a release keystore BEFORE any APK/AAB build starts.
