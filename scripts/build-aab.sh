@@ -54,11 +54,25 @@ if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
   exit 1
 fi
 if ! "$AAPT2_BIN" version >/dev/null 2>&1; then
-  echo "[ERROR] Termux aapt2 cannot start; libc++ may be out of sync."
-  echo "[FIX] Run: pkg update && pkg upgrade -y && pkg reinstall aapt2"
-  echo "[INFO] Retry the build after package repair."
-  pause
-  exit 1
+  echo "[AAPT2 AUTO-FIX] Native AAPT2 failed. Updating Termux packages automatically..."
+  if ! command -v pkg >/dev/null 2>&1; then
+    echo "[ERROR] Termux pkg command is unavailable; cannot repair AAPT2."
+    pause
+    exit 1
+  fi
+  pkg update && pkg upgrade -y && pkg reinstall aapt2 -y || {
+    echo "[ERROR] Automatic AAPT2 package repair failed. Check network/repository and retry."
+    pause
+    exit 1
+  }
+  AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
+  if [ -z "$AAPT2_BIN" ] || ! "$AAPT2_BIN" version >/dev/null 2>&1; then
+    echo "[ERROR] AAPT2 still cannot start after automatic package repair."
+    echo "[INFO] Review Termux package output above."
+    pause
+    exit 1
+  fi
+  echo "[SUCCESS] AAPT2 repaired and verified. Continuing build..."
 fi
 GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
 echo "[AAPT2 FIX] Using verified Termux ARM64 AAPT2: $AAPT2_BIN"
