@@ -191,7 +191,15 @@ Google AI Studio থেকে পাওয়া প্রতিটি ZIP স�
 
 ## Android SDK
 
-Web APK তৈরির জন্য Android SDK Platform API 35 প্রয়োজন। SDK না থাকলে Tool Setup শুরু করবে। SDK-এর Path:
+Web APK তৈরির জন্য Android SDK Platform API 35 প্রয়োজন। SDK না থাকলে Tool Setup শুরু করবে।
+
+<mark>**📌 এই প্রশ্নটি দেখলে কী করবেন?**</mark>
+
+<mark>`Download and install it now? [Y/n]:` দেখালে **Enter চাপুন** অথবা `Y` লিখে Enter দিন। Download শুরু হলে `[1/3] Downloading official Android SDK Platform 35...` এবং Progress চলা পর্যন্ত অপেক্ষা করুন। Termux বন্ধ করবেন না।</mark>
+
+<mark>**মনে রাখুন:** Download-এর জন্য Internet এবং Extract/Install-এর জন্য ফোনে পর্যাপ্ত খালি Storage থাকতে হবে। Download সম্পন্ন হলে SDK Setup শেষ করে Build এগোবে।</mark>
+
+SDK-এর Path:
 
 ```text
 $HOME/android-sdk/platforms/android-35/android.jar
