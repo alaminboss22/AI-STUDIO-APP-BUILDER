@@ -28,32 +28,32 @@ show_exit_screen(){
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
-  printf '\\n\\033[1;36m╭────────────────────────────────────────────╮\\033[0m\\n'
-  printf '\\033[1;36m│\\033[0m  \\033[1;35m📂  PROJECT IMPORT\\033[0m                       \\033[1;36m│\\033[0m\\n'
-  printf '\\033[1;36m╰────────────────────────────────────────────╯\\033[0m\\n'
-  printf '\\n\\033[1;33m  PREVIOUSLY IMPORTED PROJECTS\\033[0m\\n\\n'
-  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
-  printf '\\n\\033[1;36m  ──────────────────────────────────────────\\033[0m\\n'
-  printf '\\033[1;37m  📌  Enter the full path to a project folder\\033[0m\\n'
-  printf '\\033[1;37m      or a project ZIP archive.\\033[0m\\n\\n'
-  printf '\\033[1;32m  🏠  Termux Home\\033[0m\\n'
-  printf '      \\033[1m%s\\033[0m\\n\\n' "$HOME"
-  printf '\\033[1;32m  📁  Example Folder\\033[0m\\n'
-  printf '      \\033[1m/storage/emulated/0/Download/my-project\\033[0m\\n\\n'
-  printf '\\033[1;32m  🗜️  Example ZIP\\033[0m\\n'
-  printf '      \\033[1m/storage/emulated/0/Download/my-project.zip\\033[0m\\n\\n'
-  printf '\\033[1;34m  ℹ️  Android storage paths are supported.\\033[0m\\n'
-  printf '\\033[1;34m      They are mapped to Termux shared storage.\\033[0m\\n\\n'
+  printf '\n\033[1;36m╭────────────────────────────────────────────╮\033[0m\n'
+  printf '\033[1;36m│\033[0m  \033[1;35m📂  PROJECT IMPORT\033[0m                       \033[1;36m│\033[0m\n'
+  printf '\033[1;36m╰────────────────────────────────────────────╯\033[0m\n'
+  printf '\n\033[1;33m  PREVIOUSLY IMPORTED PROJECTS\033[0m\n\n'
+  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
+  printf '\n\033[1;36m  ──────────────────────────────────────────\033[0m\n'
+  printf '\033[1;37m  📌  Enter the full path to a project folder\033[0m\n'
+  printf '\033[1;37m      or a project ZIP archive.\033[0m\n\n'
+  printf '\033[1;32m  🏠  Termux Home\033[0m\n'
+  printf '      \033[1m%s\033[0m\n\n' "$HOME"
+  printf '\033[1;32m  📁  Example Folder\033[0m\n'
+  printf '      \033[1m/storage/emulated/0/Download/my-project\033[0m\n\n'
+  printf '\033[1;32m  🗜️  Example ZIP\033[0m\n'
+  printf '      \033[1m/storage/emulated/0/Download/my-project.zip\033[0m\n\n'
+  printf '\033[1;34m  ℹ️  Android storage paths are supported.\033[0m\n'
+  printf '\033[1;34m      They are mapped to Termux shared storage.\033[0m\n\n'
   local project_path
-  read -r -p $'\\033[1;35m  ➜  PROJECT PATH: \\033[0m' project_path
-  project_path="${project_path#\\\"}"; project_path="${project_path%\\\"}"
-  project_path="${project_path#\\'}"; project_path="${project_path%\\'}"
+  read -r -p $'\033[1;35m  ➜  PROJECT PATH: \033[0m' project_path
+  project_path="${project_path#\"}"; project_path="${project_path%\"}"
+  project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
   project_path="${project_path%"${project_path##*[![:space:]]}"}"
   [ -n "$project_path" ] || { error "No project path entered."; return 1; }
   case "$project_path" in
     "~/"*) project_path="$HOME/${project_path#~/}" ;;
-    "\\$HOME/"*) project_path="$HOME/${project_path#\\$HOME/}" ;;
+    "\$HOME/"*) project_path="$HOME/${project_path#\$HOME/}" ;;
     "/storage/emulated/0/"*) project_path="$HOME/storage/shared/${project_path#/storage/emulated/0/}" ;;
     "/sdcard/"*) project_path="$HOME/storage/shared/${project_path#/sdcard/}" ;;
   esac
