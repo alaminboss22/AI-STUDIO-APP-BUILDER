@@ -60,6 +60,20 @@ validate_zip_archive(){
   total="$(unzip -l "$archive" 2>/dev/null | awk '/^[[:space:]]*[0-9]+[[:space:]]/{sum+=$1} END{printf "%.0f",sum}')"
   [ -n "$total" ] || total=0
   [ "$total" -le 2147483648 ] || { error "ZIP expands beyond 2 GiB safety limit."; return 1; }
+
+  # On-phone storage is limited. Retain 300 MiB for Android/Termux operation.
+  local available_kb reserve_kb total_kb
+  available_kb="$(df -Pk "$ROOT/projects" 2>/dev/null | awk 'NR==2 {print $4}')"
+  reserve_kb=307200
+  total_kb=$(( (total + 1023) / 1024 ))
+  [ "${available_kb:-0}" -gt "$reserve_kb" ] || {
+    error "Insufficient free storage; keep at least 300 MiB free before importing."
+    return 1
+  }
+  [ "$total_kb" -le "$((available_kb - reserve_kb))" ] || {
+    error "ZIP expands to about $((total_kb / 1024)) MiB, but available storage must leave a 300 MiB reserve."
+    return 1
+  }
   return 0
 }
 
