@@ -40,22 +40,30 @@ show_main_header(){
 }
 
 select_project(){
-  printf '\n\033[1;36m╭────────────────────────────────────────────╮\033[0m\n'
-  printf '\033[1;36m│\033[0m  \033[1;35m📂  PROJECT IMPORT\033[0m                       \033[1;36m│\033[0m\n'
-  printf '\033[1;36m╰────────────────────────────────────────────╯\033[0m\n'
-  printf '\n\033[1;33m  PREVIOUSLY IMPORTED PROJECTS\033[0m\n\n'
-  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
-  printf '\n\033[1;36m  ──────────────────────────────────────────\033[0m\n'
-  printf '\033[1;37m  📌  Enter the full path to a project folder\033[0m\n'
-  printf '\033[1;37m      or a project ZIP archive.\033[0m\n\n'
-  printf '\033[1;32m  🏠  Termux Home\033[0m\n'
-  printf '      \033[1m%s\033[0m\n\n' "$HOME"
-  printf '\033[1;32m  📁  Example Folder\033[0m\n'
-  printf '      \033[1m/storage/emulated/0/Download/my-project\033[0m\n\n'
-  printf '\033[1;32m  🗜️  Example ZIP\033[0m\n'
-  printf '      \033[1m/storage/emulated/0/Download/my-project.zip\033[0m\n\n'
-  printf '\033[1;34m  ℹ️  Android storage paths are supported.\033[0m\n'
-  printf '\033[1;34m      They are mapped to Termux shared storage.\033[0m\n\n'
+  printf '\n\033[1;36m╭──────────────────────────────────────────────╮\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;35m📂  PROJECT IMPORT\033[0m                         \033[1;36m│\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│ AI STUDIO APP BUILDER • PROJECT SELECTOR\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n\n'
+  printf '\033[1;33m╭─ 📚 PREVIOUSLY IMPORTED PROJECTS ───────────╮\033[0m\n'
+  local project_item
+  if [ -d "$ROOT/projects" ]; then
+    while IFS= read -r project_item; do
+      [ -n "$project_item" ] && printf '\033[1;37m  • %s\033[0m\n' "$project_item"
+    done < <(find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort)
+  fi
+  printf '\033[1;33m╰──────────────────────────────────────────────╯\033[0m\n\n'
+  printf '\033[1;36m╭─ 📌 SELECT SOURCE ───────────────────────────╮\033[0m\n'
+  printf '\033[1;37m│ Enter project folder path or ZIP archive.   │\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│ 🏠 Termux Home\033[0m\n\033[1;37m│ %s\033[0m\n' "$HOME"
+  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│ 📁 Folder example\033[0m\n\033[1;37m│ /storage/emulated/0/Download/my-project\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│ 🗜️ ZIP example\033[0m\n\033[1;37m│ /storage/emulated/0/Download/my-project.zip\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n\n'
+  printf '\033[1;34m  ℹ Android paths map to Termux shared storage.\033[0m\n'
+  printf '\033[1;34m  ✓ Existing projects and source ZIPs preserved.\033[0m\n\n'
   local project_path
   read -r -p $'\033[1;35m  ➜  PROJECT PATH: \033[0m' project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
