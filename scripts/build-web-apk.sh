@@ -284,7 +284,7 @@ ANDROID_JAR="$SDK/android.jar"
 if [ ! -f "$ANDROID_JAR" ]; then ANDROID_JAR="$SDK/platforms/android-35/android.jar"; fi
 if [ ! -f "$ANDROID_JAR" ]; then
   echo "[SETUP] Android SDK Platform is missing. Starting setup..."
-  "$SCRIPT_DIR/setup-android-sdk.sh" || { pause; exit 1; }
+  bash "$SCRIPT_DIR/setup-android-sdk.sh" || { pause; exit 1; }
   SDK="${ANDROID_HOME:-$HOME/android-sdk}"
   ANDROID_JAR="$SDK/platforms/android-35/android.jar"
 fi
