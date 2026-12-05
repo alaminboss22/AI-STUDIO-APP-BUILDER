@@ -242,8 +242,12 @@ prepare_release_signing(){
       return 1
     fi
     [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
-    read -r -s -p "Create keystore password (minimum 6 characters): " store_pass; printf '\n'
-    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
     key_pass="$store_pass"
     mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
     export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
