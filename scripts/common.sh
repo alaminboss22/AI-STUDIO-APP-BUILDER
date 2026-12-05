@@ -169,11 +169,13 @@ prepare_release_signing(){
     [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
     key_pass="$store_pass"
     mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
-    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
-      unset store_pass key_pass
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
       error "Keystore creation failed. Existing files were not overwritten."
       return 1
     fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
     echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
     echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
   fi
