@@ -8,7 +8,7 @@ INPUT="${INPUT/#\\~/$HOME}"
 [ -e "$INPUT" ] || { echo "[ERROR] Input path does not exist."; pause; exit 1; }
 
 # Automatically derive the project name from the ZIP or folder name.
-if [[ "$INPUT" == *.zip || "$INPUT" == *.ZIP ]]; then
+if [[ "$INPUT" == *.[Zz][Ii][Pp] ]]; then
   BASE="$(basename "$INPUT")"
   BASE="${BASE%.[Zz][Ii][Pp]}"
 elif [ -d "$INPUT" ]; then
