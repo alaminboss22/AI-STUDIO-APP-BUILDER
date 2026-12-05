@@ -59,10 +59,14 @@ cp -a "$FOUND_DIR"/. "$PLATFORM_DIR"/
   exit 1
 }
 
-if ! grep -Fq 'export ANDROID_HOME="$HOME/android-sdk"' "$HOME/.bashrc" 2>/dev/null; then
-  printf '\n# AI Studio App Builder Android SDK\nexport ANDROID_HOME="$HOME/android-sdk"\n' >> "$HOME/.bashrc"
+# Persist SDK_HOME only when the user's shell has no explicit setting.
+# Never append the default path over a custom ANDROID_HOME configuration.
+if ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?ANDROID_HOME=' "$HOME/.bashrc" 2>/dev/null; then
+  printf -v SDK_ROOT_QUOTED '%q' "$SDK_ROOT"
+  printf '\n# AI Studio App Builder Android SDK\nexport ANDROID_HOME=%s\n' "$SDK_ROOT_QUOTED" >> "$HOME/.bashrc"
 fi
 export ANDROID_HOME="$SDK_ROOT"
+export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
 
 echo "[3/3] Verifying installation..."
 echo "[SUCCESS] Android SDK Platform $API_LEVEL installed."
