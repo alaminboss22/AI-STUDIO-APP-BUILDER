@@ -136,7 +136,7 @@ If updating fails, review local changes and back them up. Avoid destructive rese
 - **`aiab: command not found`:** Run `bash install.sh` inside the repository.
 - **Storage denied:** Run `termux-setup-storage` and allow Android permission.
 - **Build error:** Select **5 — Check Build Environment** and inspect the first actual error in the build log.
-- **Missing SDK package:** Follow the SDK setup prompt; Internet and free storage are required.
+- **Missing SDK package/license:** AIAB reads the Gradle-specific log, extracts reported package IDs, accepts SDK licenses, installs the components through `sdkmanager`, and retries the build once. If automatic setup cannot resolve it, inspect the printed full log path.
 
 </details>
 
