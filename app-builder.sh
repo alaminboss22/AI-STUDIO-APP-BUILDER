@@ -26,13 +26,13 @@ while true; do
   printf '\n\033[1;37mEnter number: \033[0m'
   read -r choice
   case "$choice" in
-    1) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
-    2) "$SCRIPT_DIR/scripts/build-aab.sh" ;;
-    3) "$SCRIPT_DIR/scripts/sign-apk.sh" ;;
-    4) "$SCRIPT_DIR/scripts/verify-apk-signature.sh" ;;
-    5) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
-    6) "$SCRIPT_DIR/scripts/create-signing-key.sh" ;;
-    0) show_exit_screen; exit 0 ;;
+    1|01) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
+    2|02) "$SCRIPT_DIR/scripts/build-aab.sh" ;;
+    3|03) "$SCRIPT_DIR/scripts/sign-apk.sh" ;;
+    4|04) "$SCRIPT_DIR/scripts/verify-apk-signature.sh" ;;
+    5|05) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
+    6|06) "$SCRIPT_DIR/scripts/create-signing-key.sh" ;;
+    0|00) show_exit_screen; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
 done
