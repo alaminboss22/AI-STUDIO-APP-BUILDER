@@ -45,10 +45,23 @@ fi
 prepare_release_signing "$(basename "$PROJECT")" "$GRADLE_ALIAS" || { pause; exit 1; }
 echo "[INFO] Build the release bundle; if unsigned, AIAB will sign it with your private release key."
 export GRADLE_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
-# Let the Android Gradle Plugin use its matching Maven AAPT2.
-# Termux's standalone aapt2 may be linked against incompatible NDK libc++ symbols
-# and must NOT be forced into Gradle through android.aapt2FromMavenOverride.
-echo "[AAPT2 FIX] Using Gradle-managed, version-matched AAPT2 (no Termux override)."
+# Google Maven AAPT2 is Linux/glibc; use Android-native Termux ARM64 AAPT2.
+AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
+if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
+  echo "[ERROR] Termux ARM64 aapt2 is missing or not executable."
+  echo "[FIX] Run: pkg install aapt2"
+  pause
+  exit 1
+fi
+if ! "$AAPT2_BIN" version >/dev/null 2>&1; then
+  echo "[ERROR] Termux aapt2 cannot start; libc++ may be out of sync."
+  echo "[FIX] Run: pkg update && pkg upgrade -y && pkg reinstall aapt2"
+  echo "[INFO] Retry the build after package repair."
+  pause
+  exit 1
+fi
+GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
+echo "[AAPT2 FIX] Using verified Termux ARM64 AAPT2: $AAPT2_BIN"
 # Establish the SDK root consistently and ensure a platform is present before
 # Gradle runs. AAB builds must not depend on the APK workflow having run first.
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
@@ -68,7 +81,7 @@ fi
 }
 cd "$PROJECT"
 BUILD_STATUS=0
-if bash ./gradlew --no-daemon --max-workers=1 bundleRelease; then
+if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
   BUILD_STATUS=0
 else
   BUILD_STATUS=$?
@@ -85,7 +98,7 @@ if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|Fa
     printf "  • %s\n" "${SDK_PACKAGES[@]}"
     if bash "$SCRIPT_DIR/ensure-sdk-packages.sh" "${SDK_PACKAGES[@]}"; then
       echo "[SDK AUTO-FIX] Packages installed and licenses accepted. Retrying AAB build once..."
-      if bash ./gradlew --no-daemon --max-workers=1 bundleRelease; then
+      if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
         BUILD_STATUS=0
       else
         BUILD_STATUS=$?
