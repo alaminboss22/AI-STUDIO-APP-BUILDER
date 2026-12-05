@@ -40,7 +40,7 @@ if [ -d "$INPUT" ]; then
     echo "[ERROR] Folder copy failed. Removing only the new import folder."
     rm -rf "$DEST"; pause; exit 1
   fi
-elif [[ "$INPUT" == *.zip || "$INPUT" == *.ZIP ]]; then
+elif [[ "$INPUT" == *.[Zz][Ii][Pp] ]]; then
   command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; pause; exit 1; }
   LIST="$ROOT/tmp/import-zip-list-$$.txt"
   mkdir -p "$ROOT/tmp"
