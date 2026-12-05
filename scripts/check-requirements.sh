@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 source "$(dirname "$0")/common.sh"
 
-clear 2>/dev/null || true
 RAM="$(get_ram_mb)"
 MODE="$(ram_mode "$RAM")"
 printf '\033[1;36m╭────────────── 🧰 SYSTEM CHECK ──────────────╮\033[0m\n'
