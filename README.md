@@ -19,7 +19,7 @@ Termux-এর ভেতরে API কমান্ড প্যাকেজটি
 pkg install termux-api -y
 ```
 
-`termux-storage-get` কমান্ড Android-এর File Picker খুলে নির্বাচিত ফাইলটি Termux-এর ব্যক্তিগত Home directory-তে কপি করে। Android shared storage থেকে **Permission denied** দেখালে এই পদ্ধতি কাজে লাগবে।
+`termux-storage-get` Android File Picker খুলে নির্বাচিত ZIP Termux-এর private storage-এ কপি করে। Companion app ইনস্টল না থাকলে command package থাকলেও picker কাজ করবে না—Android-এ Termux:API APK ইনস্টল করে Termux পুনরায় খুলুন।
 
 ## Termux Storage Permission (ZIP ইমপোর্টের জন্য গুরুত্বপূর্ণ)
 
@@ -89,7 +89,7 @@ aiab
 
 ## প্রজেক্ট থেকে APK তৈরি
 
-`Build APK` অথবা `Build AAB` নির্বাচন করে প্রজেক্ট ফোল্ডার বা ZIP ফাইলের path দিন। ZIP হলে এটি workspace-এ Extract করে বিল্ড করবে। একই নামে ফোল্ডার থাকলে নতুন নাম তৈরি করবে; পুরোনো ফাইল ও ZIP অক্ষত থাকবে।
+`Build APK` অথবা `Build AAB` নির্বাচন করলে Android File Picker সরাসরি খুলবে। ZIP নির্বাচন করুন; ZIP AIAB-এর private workspace-এ copy ও extract হবে। একই নামে folder থাকলে নতুন numbered folder হবে। Original ZIP এবং আগের project folder অপরিবর্তিত থাকবে.
 
 সমর্থিত প্রজেক্ট:
 
