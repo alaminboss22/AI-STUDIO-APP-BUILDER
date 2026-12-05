@@ -11,7 +11,7 @@ fi
 printf '\033[1;36m[SETUP] Updating Termux package lists...\033[0m\n'
 pkg update -y
 
-REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget termux-api aapt2 apksigner d8 zipalign)
+REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget termux-api aapt2 apksigner d8)
 MISSING_PACKAGES=()
 for package in "${REQUIRED_PACKAGES[@]}"; do
   if ! dpkg -s "$package" >/dev/null 2>&1; then
