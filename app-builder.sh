@@ -33,13 +33,25 @@ while true; do
   printf '\033[1;36m================================================\033[0m\n'
   printf '\n\033[1;37mSelect option: \033[0m'
   read -r choice
+  launch_dashboard_action() {
+    local number="$1" title="$2" icon="$3" script="$4"
+    clear 2>/dev/null || true
+    printf '\\033[1;36m╭────────────── AIAB DASHBOARD ──────────────╮\\033[0m\\n'
+    printf '\\033[1;36m│\\033[0m \\033[1;35m%s  %s\\033[0m\\n' "$icon" "$title"
+    printf '\\033[1;36m├────────────────────────────────────────────╯\\033[0m\\n'
+    printf '\\033[1;32m  Created by Al Amin\\033[0m\\n'
+    printf '\\033[1;32m  RAM: %s MB • Mode: %s\\033[0m\\n' "$(get_ram_mb)" "$(ram_mode "$(get_ram_mb)")"
+    printf '\\033[1;36m  Workspace:\\033[0m\\n  %s\\n' "$ROOT"
+    printf '\\033[1;36m  ── MENU [ %s ] / %s ──\\033[0m\\n\\n' "$number" "$title"
+    "$SCRIPT_DIR/scripts/$script"
+  }
   case "$choice" in
-    1|01) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
-    2|02) "$SCRIPT_DIR/scripts/build-aab.sh" ;;
-    3|03) "$SCRIPT_DIR/scripts/sign-apk.sh" ;;
-    4|04) "$SCRIPT_DIR/scripts/verify-apk-signature.sh" ;;
-    5|05) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
-    6|06) "$SCRIPT_DIR/scripts/create-signing-key.sh" ;;
+    1|01) launch_dashboard_action 1 "BUILD RELEASE APK" "📦" "build-web-apk.sh" ;;
+    2|02) launch_dashboard_action 2 "BUILD ANDROID AAB" "🚀" "build-aab.sh" ;;
+    3|03) launch_dashboard_action 3 "SIGN APK" "🔐" "sign-apk.sh" ;;
+    4|04) launch_dashboard_action 4 "VERIFY APK SIGNATURE" "🛡️" "verify-apk-signature.sh" ;;
+    5|05) launch_dashboard_action 5 "BUILD ENVIRONMENT" "🧰" "check-requirements.sh" ;;
+    6|06) launch_dashboard_action 6 "RELEASE SIGNING KEY" "🔑" "create-signing-key.sh" ;;
     0|00) show_exit_screen; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
