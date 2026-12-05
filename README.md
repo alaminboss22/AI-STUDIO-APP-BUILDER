@@ -6,63 +6,6 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
 
-## ফোল্ডারের Path দিয়ে Project Import
-
-Build করার সময় Builder-এ Project Folder অথবা ZIP ফাইলের সম্পূর্ণ Path লিখুন। Android Document Picker বা Termux:API app/package প্রয়োজন নেই।
-
-**Android Download-এর Path সরাসরি দিতে পারবেন:**
-
-```text
-/storage/emulated/0/Download/purenote
-/storage/emulated/0/Download/purenote.zip
-```
-
-AIAB Android Path-কে Termux Shared Storage Path-এ রূপান্তর করে। তাই সাধারণত দীর্ঘ Termux Path লিখতে হয় না।
-
-Folder Path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল Copy, Move বা Delete করবে না। ZIP Path দিলে ZIP যাচাই করে AIAB Workspace-এর নতুন numbered folder-এ Extract করবে; Original ZIP এবং আগের Project Folder অক্ষত থাকবে।
-
-**Build-এর নিরাপত্তা:** সরাসরি Project Folder ব্যবহার করলে Gradle/npm সেই Folder-এর ভেতরে Build File তৈরি বা পরিবর্তন করতে পারে। আগে Project Backup নিন, অথবা ZIP Import করে AIAB Workspace-এর Copy থেকে Build করুন। AIAB স্বয়ংক্রিয়ভাবে Original ZIP বা আগের Project Folder মুছে দেয় না।
-
-## Android Storage Permission ও সমস্যা সমাধান
-
-**প্রথমে Android Permission ঠিক করুন:**
-
-1. ফোনের **Settings → Apps → Termux** খুলুন।
-2. **Permissions** অথবা **Special app access**-এ যান।
-3. **All files access / Manage all files** অপশন থাকলে Termux-এর জন্য **Allow** করুন। Android Version অনুযায়ী অপশনের নাম আলাদা হতে পারে।
-4. Termux সম্পূর্ণ বন্ধ করে আবার চালু করুন।
-
-এরপর Termux-এ Shared Storage Permission চালু করুন:
-
-```bash
-termux-setup-storage
-```
-
-Android Permission Popup এ **Allow** চাপুন। এরপর Download Folder-এর Termux Path:
-
-```text
-$HOME/storage/shared/Download/
-```
-
-AIAB-তে `Cannot access project folder` অথবা `Permission denied` দেখালে:
-
-1. Termux-এ Folder Access পরীক্ষা করুন:
-
-   ```bash
-   cd "$HOME/storage/shared/Download/purenote" && pwd
-   ```
-
-2. `Permission denied` হলে Android **Settings → Apps → Termux → Permissions**-এ Storage/Files Permission দিন। প্রয়োজনে Termux বন্ধ করে আবার চালু করুন।
-3. Access ঠিক হলে AIAB-তে আবার Android Path দিন:
-
-   ```text
-   /storage/emulated/0/Download/purenote
-   ```
-
-**মনে রাখুন:** Path Mapping শুধু Path রূপান্তর করে; Android Permission Error নিজে থেকে এড়িয়ে যেতে পারে না।
-
-**Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
-
 ### অভিজ্ঞ Termux ব্যবহারকারীর জন্য — দ্রুত Update
 
 আগে থেকে Clone করা Repository Update করতে:
@@ -166,6 +109,64 @@ Install শেষে Builder স্বয়ংক্রিয়ভাবে �
 ```bash
 aiab
 ```
+
+
+## ফোল্ডারের Path দিয়ে Project Import
+
+Build করার সময় Builder-এ Project Folder অথবা ZIP ফাইলের সম্পূর্ণ Path লিখুন। Android Document Picker বা Termux:API app/package প্রয়োজন নেই।
+
+**Android Download-এর Path সরাসরি দিতে পারবেন:**
+
+```text
+/storage/emulated/0/Download/purenote
+/storage/emulated/0/Download/purenote.zip
+```
+
+AIAB Android Path-কে Termux Shared Storage Path-এ রূপান্তর করে। তাই সাধারণত দীর্ঘ Termux Path লিখতে হয় না।
+
+Folder Path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল Copy, Move বা Delete করবে না। ZIP Path দিলে ZIP যাচাই করে AIAB Workspace-এর নতুন numbered folder-এ Extract করবে; Original ZIP এবং আগের Project Folder অক্ষত থাকবে।
+
+**Build-এর নিরাপত্তা:** সরাসরি Project Folder ব্যবহার করলে Gradle/npm সেই Folder-এর ভেতরে Build File তৈরি বা পরিবর্তন করতে পারে। আগে Project Backup নিন, অথবা ZIP Import করে AIAB Workspace-এর Copy থেকে Build করুন। AIAB স্বয়ংক্রিয়ভাবে Original ZIP বা আগের Project Folder মুছে দেয় না।
+
+## Android Storage Permission ও সমস্যা সমাধান
+
+**প্রথমে Android Permission ঠিক করুন:**
+
+1. ফোনের **Settings → Apps → Termux** খুলুন।
+2. **Permissions** অথবা **Special app access**-এ যান।
+3. **All files access / Manage all files** অপশন থাকলে Termux-এর জন্য **Allow** করুন। Android Version অনুযায়ী অপশনের নাম আলাদা হতে পারে।
+4. Termux সম্পূর্ণ বন্ধ করে আবার চালু করুন।
+
+এরপর Termux-এ Shared Storage Permission চালু করুন:
+
+```bash
+termux-setup-storage
+```
+
+Android Permission Popup এ **Allow** চাপুন। এরপর Download Folder-এর Termux Path:
+
+```text
+$HOME/storage/shared/Download/
+```
+
+AIAB-তে `Cannot access project folder` অথবা `Permission denied` দেখালে:
+
+1. Termux-এ Folder Access পরীক্ষা করুন:
+
+   ```bash
+   cd "$HOME/storage/shared/Download/purenote" && pwd
+   ```
+
+2. `Permission denied` হলে Android **Settings → Apps → Termux → Permissions**-এ Storage/Files Permission দিন। প্রয়োজনে Termux বন্ধ করে আবার চালু করুন।
+3. Access ঠিক হলে AIAB-তে আবার Android Path দিন:
+
+   ```text
+   /storage/emulated/0/Download/purenote
+   ```
+
+**মনে রাখুন:** Path Mapping শুধু Path রূপান্তর করে; Android Permission Error নিজে থেকে এড়িয়ে যেতে পারে না।
+
+**Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
 
 ## মেনু
 
