@@ -3,7 +3,13 @@ ROOT="${AIAB_HOME:-$HOME/.ai-studio-app-builder}"
 
 # Consistent high-visibility terminal errors: bold red text with a red label.
 error(){ printf '\033[1;37;41m[ ERROR ]\033[0m \033[1;31m%s\033[0m\n' "$*"; }
-pause(){ printf '\033[1;33mPress Enter to continue...\033[0m'; read -r _; }
+pause(){
+  printf '\n\033[1;36m╭────────── ACTION PANEL • RETURN ──────────╮\033[0m\n'
+  printf '\033[1;37m│  Press Enter to return to Main Dashboard │\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────────────╯\033[0m\n'
+  printf '\033[1;33m↵ Press Enter...\033[0m'
+  read -r _
+}
 
 show_exit_screen(){
   clear 2>/dev/null || true
