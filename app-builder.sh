@@ -54,17 +54,9 @@ while true; do
     printf '\n\033[1;36mWORKSPACE\033[0m\n\033[1;37m%s\033[0m\n' "$ROOT"
     printf '\033[1;36m================================================\033[0m\n\n'
 
-    printf '\033[1;36m╭──────────────────────────────────────────────╮\033[0m\n'
-    printf '\033[1;36m│\033[0m \033[1;35m%s  %s\033[0m\n' "$icon" "$title"
-    printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
-    printf '\033[1;32m│ AI STUDIO APP BUILDER • ACTION PANEL\033[0m\n'
-    printf '\033[1;32m│ Created by Al Amin\033[0m\n'
-    printf '\033[1;32m│ RAM: %s MB • Mode: %s\033[0m\n' "$ram_now" "$mode_now"
-    printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
-    printf '\033[1;36m📁 WORKSPACE\033[0m\n\033[1;37m%s\033[0m\n\n' "$ROOT"
-    printf '\033[1;33m╭─ ACTION PANEL • OPTION %s ──────────────────╮\033[0m\n' "$number"
-    printf '\033[1;37m│ %s\033[0m\n' "$title"
-    printf '\033[1;33m╰──────────────────────────────────────────────╯\033[0m\n\n'
+    # The full dashboard header above is the only shared header.
+    # Do not print a second action banner or repeat the workspace here.
+    printf '\n'
 
     # Preserve the original workflow scripts and their interactive prompts.
     "$SCRIPT_DIR/scripts/$script"
