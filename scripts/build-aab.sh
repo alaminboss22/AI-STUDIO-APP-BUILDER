@@ -30,8 +30,17 @@ command -v jarsigner >/dev/null 2>&1 || { echo "[ERROR] jarsigner is missing. In
 echo "[INFO] Android Gradle project: $PROJECT"
 echo "[INFO] Build the release bundle; if unsigned, AIAB will sign it with your private release key."
 export GRADLE_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
+AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
+if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
+  echo "[ERROR] Termux-native AAPT2 is missing or not executable."
+  echo "[FIX] Run: pkg install aapt2"
+  pause
+  exit 1
+fi
+GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
+echo "[AAPT2 FIX] Using Termux native AAPT2: $AAPT2_BIN"
 cd "$PROJECT"
-bash ./gradlew --no-daemon --max-workers=1 bundleRelease
+bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease
 
 AAB="$(find "$PROJECT" -type f -path '*/build/outputs/bundle/release/*.aab' -print 2>/dev/null | head -1)"
 [ -s "$AAB" ] || { echo "[ERROR] Gradle finished, but release AAB was not found."; pause; exit 1; }
