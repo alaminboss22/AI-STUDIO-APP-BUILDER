@@ -7,15 +7,15 @@ pause(){ printf '\033[1;33mPress Enter to continue...\033[0m'; read -r _; }
 
 show_exit_screen(){
   clear 2>/dev/null || true
-  printf '\\033[1;36m┌──────────────────────────────┐\\033[0m\\n'
-  printf '\\033[1;35m│      AI STUDIO BUILDER      │\\033[0m\\n'
-  printf '\\033[1;36m├──────────────────────────────┤\\033[0m\\n'
-  printf '\\033[1;32m│  ✓  Session finished         │\\033[0m\\n'
-  printf '\\033[1;32m│  ✓  Project files preserved  │\\033[0m\\n'
-  printf '\\033[1;36m├──────────────────────────────┤\\033[0m\\n'
-  printf '\\033[1;37m│  Run again: aiab             │\\033[0m\\n'
-  printf '\\033[1;36m└──────────────────────────────┘\\033[0m\\n'
-  printf '\\n'
+  printf '\033[1;36m┌──────────────────────────────┐\033[0m\n'
+  printf '\033[1;35m│      AI STUDIO BUILDER      │\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│  ✓  Session finished         │\033[0m\n'
+  printf '\033[1;32m│  ✓  Project files preserved  │\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────┤\033[0m\n'
+  printf '\033[1;37m│  Run again: aiab             │\033[0m\n'
+  printf '\033[1;36m└──────────────────────────────┘\033[0m\n'
+  printf '\n'
 }
 
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
