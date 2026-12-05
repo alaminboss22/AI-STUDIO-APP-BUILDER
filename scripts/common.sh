@@ -76,9 +76,6 @@ select_project(){
   printf '\033[1;32m│ ✓ Existing projects and original ZIPs are preserved.\033[0m\n'
   printf '\033[1;36m╰──────────────────────────────────────────────────────╯\033[0m\n\n'
   local project_path
-  printf '\n\033[1;35m  📦 PROJECT PATH\033[0m\n'
-  printf '\033[1;37m  Enter the full path to your project folder or ZIP file.\033[0m\n'
-  printf '\033[1;34m  Example: /storage/emulated/0/Download/my-project.zip\033[0m\n'
   read -r -p $'\033[1;35m  ➜  ZIP / FOLDER PATH: \033[0m' project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
@@ -205,7 +202,7 @@ prepare_release_signing(){
     unset AIAB_CHECK_STORE
   else
     if [ "$custom_path" -eq 1 ]; then
-      error "The supplied keystore path does not exist. Enter an existing key path, or press Enter to create/use AIAB-managed key."
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
       return 1
     fi
     [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
