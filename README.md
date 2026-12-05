@@ -6,46 +6,46 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন ও যাচাই করার টুল।**
 
-## Required Termux Apps (Important)
+## প্রয়োজনীয় Termux অ্যাপ (গুরুত্বপূর্ণ)
 
-Install **Termux** and the companion **Termux:API** app from F-Droid before using ZIP import with the Android file picker:
+Android File Picker ব্যবহার করে ZIP ইমপোর্ট করার আগে F-Droid থেকে **Termux** এবং এর সহায়ক **Termux:API** অ্যাপ ইনস্টল করুন:
 
 - [Termux — F-Droid](https://f-droid.org/packages/com.termux/)
 - [Termux:API — F-Droid](https://f-droid.org/packages/com.termux.api/)
 
-Install the Termux API command package inside Termux:
+Termux-এর ভেতরে API কমান্ড প্যাকেজটি ইনস্টল করুন:
 
 ```bash
 pkg install termux-api -y
 ```
 
-The `termux-storage-get` command opens Android's file picker and copies the selected file into Termux's private home directory. This is useful if Android shared-storage access returns **Permission denied**.
+`termux-storage-get` কমান্ড Android-এর File Picker খুলে নির্বাচিত ফাইলটি Termux-এর ব্যক্তিগত Home directory-তে কপি করে। Android shared storage থেকে **Permission denied** দেখালে এই পদ্ধতি কাজে লাগবে।
 
-## Termux Storage Permission (Important for ZIP Import)
+## Termux Storage Permission (ZIP ইমপোর্টের জন্য গুরুত্বপূর্ণ)
 
-Before importing a project ZIP from Android Downloads, run:
+Android Downloads থেকে প্রজেক্ট ZIP ইমপোর্ট করার আগে চালান:
 
 ```bash
 termux-setup-storage
 ```
 
-When Android asks for permission, tap **Allow**. Your Downloads folder will then be accessible in Termux at:
+Android অনুমতি চাইলে **Allow** চাপুন। এরপর Termux-এ Downloads ফোল্ডারটি এখানে পাওয়া যাবে:
 
 ```text
 $HOME/storage/downloads/
 ```
 
-For example, select a ZIP using this path:
+উদাহরণ হিসেবে ZIP ফাইলের path:
 
 ```text
 $HOME/storage/downloads/purenote.zip
 ```
 
-If access is still denied, open Android **Settings → Apps → Termux → Permissions** and allow file/storage access, then try again.
+তারপরও access না পেলে Android-এর **Settings → Apps → Termux → Permissions**-এ গিয়ে ফাইল/স্টোরেজ অনুমতি দিন এবং আবার চেষ্টা করুন।
 
-## স্থাপন
+## ইনস্টলেশন
 
-Termux-এ নিচের কমান্ডগুলো চালাও:
+Termux-এ নিচের কমান্ডগুলো চালান:
 
 ```bash
 pkg update
@@ -63,7 +63,7 @@ aiab
 
 ## আপডেট
 
-Builder menu থেকে আগে `[0] Exit` দিয়ে Termux prompt-এ ফিরে আসো। তারপর চালাও:
+Builder মেনু থেকে আগে `[0] Exit` নির্বাচন করে Termux prompt-এ ফিরে আসুন। তারপর চালান:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" &&
@@ -71,7 +71,7 @@ git pull --ff-only &&
 bash install.sh
 ```
 
-আপডেট শেষে:
+আপডেট শেষে চালান:
 
 ```bash
 aiab
@@ -79,36 +79,37 @@ aiab
 
 ## মেনু
 
-- `[1] Build Release APK` — Release APK তৈরি, private key দিয়ে সাইন ও যাচাই
-- `[2] Build AAB` — Gradle Release AAB তৈরি ও সিগনেচার যাচাই
-- `[3] Sign APK` — APK সাইন
-- `[4] Verify APK Signature` — সিগনেচার যাচাই
+- `[1] Build Release APK` — Release APK তৈরি, ব্যক্তিগত signing key দিয়ে সাইন ও যাচাই
+- `[2] Build AAB` — Gradle Release AAB তৈরি ও স্বাক্ষর যাচাই
+- `[3] Sign APK` — APK সাইন করা
+- `[4] Verify APK Signature` — APK-এর স্বাক্ষর যাচাই
 - `[5] Check Build Environment` — বিল্ড পরিবেশ পরীক্ষা
-- `[0] Exit` — টুল বন্ধ
+- `[0] Exit` — টুল বন্ধ করা
 
-## প্রজেক্ট থেকে APK
+## প্রজেক্ট থেকে APK তৈরি
 
-Build APK বা Build AAB-তে প্রজেক্ট ফোল্ডার অথবা ZIP ফাইলের path দাও। ZIP হলে এটি workspace-এ extract করে বিল্ড করবে। একই নামে ফোল্ডার থাকলে নতুন নাম ব্যবহার করবে; পুরোনো ফাইল ও ZIP অক্ষত থাকবে।
+`Build APK` অথবা `Build AAB` নির্বাচন করে প্রজেক্ট ফোল্ডার বা ZIP ফাইলের path দিন। ZIP হলে এটি workspace-এ Extract করে বিল্ড করবে। একই নামে ফোল্ডার থাকলে নতুন নাম তৈরি করবে; পুরোনো ফাইল ও ZIP অক্ষত থাকবে।
 
 সমর্থিত প্রজেক্ট:
+
 - **Web app:** `package.json` এবং `scripts.build` থাকতে হবে।
 - **Native Android:** `gradlew` এবং `build.gradle` অথবা `build.gradle.kts` থাকতে হবে।
 
-AI Studio থেকে পাওয়া প্রতিটি ZIP সরাসরি APK নয়। প্রজেক্টে প্রয়োজনীয় web বা Android build structure থাকতে হবে।
+AI Studio থেকে পাওয়া প্রতিটি ZIP সরাসরি APK নয়। প্রজেক্টে প্রয়োজনীয় Web বা Android build structure থাকতে হবে।
 
 ## Android SDK
 
-Web APK তৈরির জন্য Android SDK Platform API 35 প্রয়োজন। SDK না থাকলে টুল setup শুরু করবে। SDK path:
+Web APK তৈরির জন্য Android SDK Platform API 35 প্রয়োজন। SDK না থাকলে টুল সেটআপ শুরু করবে। SDK-এর path:
 
 ```text
 $HOME/android-sdk/platforms/android-35/android.jar
 ```
 
-Native Android build-এর জন্য Android SDK, Java এবং Gradle wrapper ঠিকভাবে সেট থাকতে হবে।
+Native Android বিল্ডের জন্য Android SDK, Java এবং Gradle wrapper সঠিকভাবে সেট থাকতে হবে।
 
-## APK কোথায় থাকবে
+## APK কোথায় সংরক্ষিত হবে
 
-বিল্ড করা APK Builder-এর output folder-এ থাকবে:
+বিল্ড করা APK Builder-এর output ফোল্ডারে থাকবে:
 
 ```text
 $HOME/.ai-studio-app-builder/output/
@@ -120,30 +121,30 @@ Storage permission থাকলে Downloads-এও কপি হবে:
 $HOME/storage/downloads/AI-Studio-App-Builder/
 ```
 
-Permission দিতে:
+Storage অনুমতি দিতে চালান:
 
 ```bash
 termux-setup-storage
 ```
 
-Build শেষে APK Install বা Downloads-এ Save করার অপশন দেখাবে।
+বিল্ড শেষে APK Install অথবা Downloads-এ Save করার অপশন দেখাবে।
 
-## Release ও সাইন
+## Release ও সাইনিং
 
-- Build APK: Native Gradle project-এ `assembleRelease`; Web project-এ WebView APK, তারপর private release signing.
-- Build AAB: Native Android Gradle project-এর `bundleRelease`; Gradle আগে সাইন করলে তা যাচাই করে, unsigned হলে AIAB private release key দিয়ে সাইন করে। যাচাই না হলে Downloads-এ কপি করবে না.
-- Web-only ZIP থেকে AAB সরাসরি তৈরি হয় না; Android Gradle project দরকার.
+- **Build APK:** Native Gradle প্রজেক্টে `assembleRelease` চালায়। Web প্রজেক্টে WebView APK তৈরি করে, এরপর ব্যক্তিগত release key দিয়ে সাইন করে।
+- **Build AAB:** Native Android Gradle প্রজেক্টে `bundleRelease` চালায়। Gradle আগে সাইন করলে স্বাক্ষর যাচাই করে; unsigned হলে AIAB-এর ব্যক্তিগত release key দিয়ে সাইন করে। যাচাই ব্যর্থ হলে Downloads-এ কপি করবে না।
+- শুধু Web ZIP থেকে সরাসরি AAB তৈরি হয় না; Android Gradle প্রজেক্ট প্রয়োজন।
 
-## সাইন ও যাচাই
+## APK সাইন ও যাচাই
 
-- `[3] Sign APK` দিয়ে APK সাইন করো।
-- `[4] Verify APK Signature` দিয়ে সিগনেচার যাচাই করো।
-- মূল APK অক্ষত থাকে; সাইন করা কপি output-এ সেভ হয়।
-- Keystore ও password নিরাপদে রাখো; GitHub-এ আপলোড করো না।
+- `[3] Sign APK` দিয়ে APK সাইন করুন।
+- `[4] Verify APK Signature` দিয়ে স্বাক্ষর যাচাই করুন।
+- মূল APK অপরিবর্তিত থাকে; সাইন করা কপি output ফোল্ডারে সংরক্ষিত হয়।
+- Keystore ও password নিরাপদে রাখুন; GitHub-এ আপলোড করবেন না।
 
 ## ফোনে বিল্ড
 
-বিল্ডের সময় অন্য অ্যাপ বন্ধ রাখো। বড় প্রজেক্টে বেশি RAM ও storage লাগতে পারে। বিল্ড ব্যর্থ হলে দেখানো error/log পরীক্ষা করো।
+বিল্ড চলাকালে অন্য অ্যাপ বন্ধ রাখুন। বড় প্রজেক্টে বেশি RAM ও storage লাগতে পারে। বিল্ড ব্যর্থ হলে দেখানো error এবং log পরীক্ষা করুন।
 
 **নির্মাতা:** আল আমিন  
 **লাইসেন্স:** MIT
