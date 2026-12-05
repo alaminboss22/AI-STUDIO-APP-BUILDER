@@ -6,6 +6,21 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন ও যাচাই করার টুল।**
 
+## Required Termux Apps (Important)
+
+Install **Termux** and the companion **Termux:API** app from F-Droid before using ZIP import with the Android file picker:
+
+- [Termux — F-Droid](https://f-droid.org/packages/com.termux/)
+- [Termux:API — F-Droid](https://f-droid.org/packages/com.termux.api/)
+
+Install the Termux API command package inside Termux:
+
+```bash
+pkg install termux-api -y
+```
+
+The `termux-storage-get` command opens Android's file picker and copies the selected file into Termux's private home directory. This is useful if Android shared-storage access returns **Permission denied**.
+
 ## Termux Storage Permission (Important for ZIP Import)
 
 Before importing a project ZIP from Android Downloads, run:
