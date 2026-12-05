@@ -8,24 +8,22 @@ while true; do
   clear 2>/dev/null || true
   ram="$(get_ram_mb)"
   mode="$(ram_mode "$ram")"
+  printf '\n\033[1;36mAI STUDIO BUILDER\033[0m\n'
+  printf '\033[1;37mAndroid Build Toolkit\033[0m\n'
+  printf '\033[1;36m--------------------------------\033[0m\n'
+  printf '\033[1;37mCreated by Al Amin\033[0m\n'
+  printf '\033[1;37mRAM: %s MB  |  Mode: %s\033[0m\n' "$ram" "$mode"
+  printf '\033[1;37mWorkspace: %s\033[0m\n' "$ROOT"
+  printf '\033[1;36m--------------------------------\033[0m\n'
   printf '\n'
-  printf '################################\n'
-  printf '# AI STUDIO APP BUILDER        #\n'
-  printf '################################\n'
-  printf '# Created by Al Amin           #\n'
-  printf '# RAM: %-5s MB | %-11s #\n' "$ram" "$mode"
-  printf '# Workspace:                  #\n'
-  printf '# %s\n' "$ROOT"
-  printf '################################\n'
-  printf '\n'
-  printf '  1 > Build Release APK\n'
-  printf '  2 > Build AAB\n'
-  printf '  3 > Sign APK\n'
-  printf '  4 > Verify APK Signature\n'
-  printf '  5 > Check Build Environment\n'
-  printf '  6 > Create Signing Key\n'
-  printf '  0 > Exit\n'
-  printf '\n  COMMAND: '
+  printf '\033[1;36m01\033[0m  Build Release APK\n'
+  printf '\033[1;36m02\033[0m  Build AAB\n'
+  printf '\033[1;36m03\033[0m  Sign APK\n'
+  printf '\033[1;36m04\033[0m  Verify Signature\n'
+  printf '\033[1;36m05\033[0m  Check Environment\n'
+  printf '\033[1;36m06\033[0m  Create Signing Key\n'
+  printf '\033[1;36m00\033[0m  Exit\n'
+  printf '\n\033[1;37mEnter number: \033[0m'
   read -r choice
   case "$choice" in
     1) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
