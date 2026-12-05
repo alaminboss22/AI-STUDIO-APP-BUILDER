@@ -8,40 +8,49 @@
 
 ## Folder Path দিয়ে Project Import
 
-Build করার সময় Builder-এ project folder অথবা ZIP file-এর full path লিখুন। Android document picker বা অতিরিক্ত API app/package দরকার নেই।
+Build করার সময় Builder-এ project folder অথবা ZIP file-এর full path লিখুন। Android document picker বা Termux:API app/package দরকার নেই।
 
-উদাহরণ:
+**Android Download path সরাসরি লিখতে পারবেন:**
 
 ```text
-$HOME/storage/downloads/my-project
-$HOME/storage/downloads/my-project.zip
-/storage/emulated/0/Download/my-project
+/storage/emulated/0/Download/purenote
+/storage/emulated/0/Download/purenote.zip
 ```
+
+AIAB এই Android path-কে Termux shared-storage path-এ map করে। তাই সাধারণত লম্বা Termux path লিখতে হবে না।
 
 Folder path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল copy, move বা delete করবে না। ZIP path দিলে ZIP যাচাই করে AIAB workspace-এর নতুন numbered folder-এ extract করবে; original ZIP ও আগের project folder থাকবে।
 
-## Termux Storage Permission (ZIP ইমপোর্টের জন্য গুরুত্বপূর্ণ)
+## Android Storage Permission ও Troubleshooting
 
-Android Downloads থেকে প্রজেক্ট ZIP ইমপোর্ট করার আগে চালান:
+প্রথমবার shared storage ব্যবহার করার আগে চালান:
 
 ```bash
 termux-setup-storage
 ```
 
-Android অনুমতি চাইলে **Allow** চাপুন। এরপর Termux-এ Downloads ফোল্ডারটি এখানে পাওয়া যাবে:
+Android permission popup এ **Allow** চাপুন। এরপর Download folder-এর Termux path:
 
 ```text
-$HOME/storage/downloads/
+$HOME/storage/shared/Download/
 ```
 
-উদাহরণ হিসেবে ZIP ফাইলের path:
+যদি AIAB-তে `Cannot access project folder` বা `Permission denied` আসে:
 
-```text
-$HOME/storage/downloads/purenote.zip
-```
+1. Termux-এ folder access পরীক্ষা করুন:
 
-তারপরও access না পেলে Android-এর **Settings → Apps → Termux → Permissions**-এ গিয়ে ফাইল/স্টোরেজ অনুমতি দিন এবং আবার চেষ্টা করুন।
+   ```bash
+   cd "$HOME/storage/shared/Download/purenote" && pwd
+   ```
 
+2. যদি `Permission denied` হয়, Android **Settings → Apps → Termux → Permissions**-এ storage/files permission অনুমতি দিন। প্রয়োজনে Termux বন্ধ করে আবার চালু করুন।
+3. Access ঠিক হলে AIAB-তে আবার Android path দিন:
+
+   ```text
+   /storage/emulated/0/Download/purenote
+   ```
+
+**মনে রাখুন:** path mapping কেবল path-কে রূপান্তর করে; Android permission error নিজে থেকে bypass করে না.
 ## Fresh Termux Setup (প্রথমবার)
 
 নতুন/রিসেট Termux-এ নিচের পুরো command একবার paste করে চালান। প্রথমে Git install হবে, repository clone হবে, তারপর installer package list update করে প্রয়োজনীয় build/runtime packages install করবে, storage permission setup করবে, launcher বসাবে এবং Builder চালু করবে।
