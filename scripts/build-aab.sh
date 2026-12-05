@@ -53,22 +53,6 @@ VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
 if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
   echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
 else
-  export AIAB_AAB_STORE_PASS="$STORE_PASSWORD" AIAB_AAB_KEY_PASS="$KEY_PASSWORD"
-  SIGNED_AAB="$ROOT/tmp/aiab-release-$$.aab"
-  mkdir -p "$ROOT/tmp"
-  if jarsigner -keystore "$KEYSTORE_PATH" -storepass:env AIAB_AAB_STORE_PASS -keypass:env AIAB_AAB_KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$SIGNED_AAB" "$AAB" "$AIAB_SIGNING_ALIAS" && jarsigner -verify "$SIGNED_AAB" >/dev/null 2>&1; then
-    AAB="$SIGNED_AAB"
-    echo "[SUCCESS] AAB signed and verified with the preselected release key."
-  else
-    echo "[ERROR] AAB signing/verification failed."
-    rm -f "$SIGNED_AAB"; unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS; pause; exit 1
-  fi
-  unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS
-fi
-VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
-if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
-  echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
-else
   KEYSTORE="$HOME/.aiab-release.keystore"
   ALIAS="aiab-release"
   if [ ! -f "$KEYSTORE" ]; then
