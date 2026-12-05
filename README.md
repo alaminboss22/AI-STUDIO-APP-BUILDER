@@ -173,4 +173,4 @@ Never include credentials, passwords, or signing keys in issues or commits.
 ---
 
 **Developer:** Al Amin  
-**License:** Proprietary — All rights reserved; resale prohibited.
+**License:** PolyForm Noncommercial License 1.0.0. See [LICENSE](LICENSE) for terms and required notices.
