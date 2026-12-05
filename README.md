@@ -1,7 +1,7 @@
 # AI Studio App Builder
 
 <p align="center">
-  <img src="assets/branding/AI-Studio-App-Builder-Banner.png" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
+  <img src="assets/branding/AI-Studio-App-Builder-Dashboard.webp" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
 </p>
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন ও যাচাই করার টুল।**
