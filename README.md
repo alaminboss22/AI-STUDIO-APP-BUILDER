@@ -6,22 +6,6 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
 
-## মালিকানা ও কঠোর ব্যবহারের নিষেধাজ্ঞা
-
-<mark>**AI Studio App Builder-এর মূল Source Code-এর Copyright Owner: Al Amin।**</mark>
-
-**এই Repository MIT License বা Open-Source License-এর অধীনে নয়।** Repository-তে Source Code প্রকাশ্যে দেখা গেলেও তা বিক্রি, পুনঃপ্রকাশ বা নিজের Product হিসেবে ব্যবহারের অনুমতি নয়।
-
-**Al Amin-এর পূর্বলিখিত অনুমতি ছাড়া কেউ এই Project-এর মূল Source Code বা তার Modified/Rebranded Version:**
-- **বিক্রি, Resell বা Paid Product-এ অন্তর্ভুক্ত করতে পারবে না।**
-- **Commercial বা Non-commercial ভাবে Redistribute/Publish করতে পারবে না।**
-- **কপি, পরিবর্তন, Derivative App/Builder তৈরি বা নিজের নামে মালিকানা দাবি করতে পারবে না।**
-- **এই Source Code ব্যবহার করে নিজের নামে Commercial App Builder বাজারজাত করতে পারবে না।**
-
-**ব্যতিক্রম কেবল Copyright Owner-এর স্পষ্ট লিখিত অনুমতিতে।** এই শর্তের বিস্তারিত Repository-র `LICENSE` ফাইলে রয়েছে। Third-party Library/Dependency তাদের নিজস্ব License-এর অধীন থাকবে।
-
-
-
 ## ফোল্ডারের Path দিয়ে Project Import
 
 Build করার সময় Builder-এ Project Folder অথবা ZIP ফাইলের সম্পূর্ণ Path লিখুন। Android Document Picker বা Termux:API app/package প্রয়োজন নেই।
