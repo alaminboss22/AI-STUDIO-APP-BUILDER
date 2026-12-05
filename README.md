@@ -120,6 +120,16 @@ $HOME/android-sdk/platforms/android-35/android.jar
 
 Native Android বিল্ডের জন্য Android SDK, Java এবং Gradle wrapper সঠিকভাবে সেট থাকতে হবে।
 
+## Termux AAPT2 Compatibility
+
+Native Android APK/AAB build-এ Maven-এর Linux AAPT2 binary Termux/Android ARM64-এ চালু নাও হতে পারে। AIAB Gradle-কে Termux-এর native `aapt2` ব্যবহার করতে override করে। Installer এটি install/check করে; অনুপস্থিত থাকলে চালান:
+
+```bash
+pkg install aapt2
+```
+
+তারপর Release APK/AAB build আবার চালান। SDK XML version 4 warning সাধারণত metadata-version warning; AAPT2 daemon-এর shell syntax error-ই এই build failure-এর কারণ.
+
 ## APK কোথায় সংরক্ষিত হবে
 
 বিল্ড করা APK Builder-এর output ফোল্ডারে থাকবে:
