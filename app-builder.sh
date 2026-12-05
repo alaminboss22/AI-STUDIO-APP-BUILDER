@@ -12,10 +12,10 @@ while true; do
   kernel="$(uname -r 2>/dev/null || echo unknown)"
   shell_version="${BASH_VERSION%%(*}"
   printf '\n\033[1;32m       _    ___   ____  \033[0m     \033[1;32mAIAB SYSTEM\033[0m\n'
-  printf '\033[1;32m      / \\  |_ _| | __ ) \033[0m    \033[1;37mOS      : Android\033[0m\n'
-  printf '\033[1;32m     / _ \\  | |  |  _ \\ \033[0m   \033[1;37mDevice  : %s\033[0m\n' "$device"
-  printf '\033[1;32m    / ___ \\ | |  | |_) |\033[0m   \033[1;37mKernel  : %s\033[0m\n' "$kernel"
-  printf '\033[1;32m   /_/   \\_\\___| |____/ \033[0m   \033[1;37mShell   : Bash %s\033[0m\n' "$shell_version"
+  printf '\033[1;32m      / \  |_ _| | __ ) \033[0m    \033[1;37mOS      : Android\033[0m\n'
+  printf '\033[1;32m     / _ \  | |  |  _ \ \033[0m   \033[1;37mDevice  : %s\033[0m\n' "$device"
+  printf '\033[1;32m    / ___ \ | |  | |_) |\033[0m   \033[1;37mKernel  : %s\033[0m\n' "$kernel"
+  printf '\033[1;32m   /_/   \_\___| |____/ \033[0m   \033[1;37mShell   : Bash %s\033[0m\n' "$shell_version"
   printf '\033[1;32m      AI STUDIO APP BUILDER\033[0m  \033[1;37mRAM     : %s MB\033[0m\n' "$ram"
   printf '\033[1;32m      Created by Al Amin\033[0m     \033[1;37mMode    : %s\033[0m\n' "$mode"
   printf '\n\033[1;36mWORKSPACE\033[0m\n'
@@ -36,13 +36,13 @@ while true; do
   launch_dashboard_action() {
     local number="$1" title="$2" icon="$3" script="$4"
     clear 2>/dev/null || true
-    printf '\\033[1;36m╭────────────── AIAB DASHBOARD ──────────────╮\\033[0m\\n'
-    printf '\\033[1;36m│\\033[0m \\033[1;35m%s  %s\\033[0m\\n' "$icon" "$title"
-    printf '\\033[1;36m├────────────────────────────────────────────╯\\033[0m\\n'
-    printf '\\033[1;32m  Created by Al Amin\\033[0m\\n'
-    printf '\\033[1;32m  RAM: %s MB • Mode: %s\\033[0m\\n' "$(get_ram_mb)" "$(ram_mode "$(get_ram_mb)")"
-    printf '\\033[1;36m  Workspace:\\033[0m\\n  %s\\n' "$ROOT"
-    printf '\\033[1;36m  ── MENU [ %s ] / %s ──\\033[0m\\n\\n' "$number" "$title"
+    printf '\033[1;36m╭────────────── AIAB DASHBOARD ──────────────╮\033[0m\n'
+    printf '\033[1;36m│\033[0m \033[1;35m%s  %s\033[0m\n' "$icon" "$title"
+    printf '\033[1;36m├────────────────────────────────────────────╯\033[0m\n'
+    printf '\033[1;32m  Created by Al Amin\033[0m\n'
+    printf '\033[1;32m  RAM: %s MB • Mode: %s\033[0m\n' "$(get_ram_mb)" "$(ram_mode "$(get_ram_mb)")"
+    printf '\033[1;36m  Workspace:\033[0m\n  %s\n' "$ROOT"
+    printf '\033[1;36m  ── MENU [ %s ] / %s ──\033[0m\n\n' "$number" "$title"
     "$SCRIPT_DIR/scripts/$script"
   }
   case "$choice" in
