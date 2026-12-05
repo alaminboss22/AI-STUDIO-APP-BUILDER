@@ -127,7 +127,9 @@ select_project(){
   printf '\033[1;37m│ %s\033[0m\n' "$dest"
   printf '\033[1;36m├───────────────────────────────────────────────┤\033[0m\n'
   printf '\033[1;37m│ 🛡️ Original ZIP and previous projects kept.   │\033[0m\n'
-  printf '\033[1;32m╰───────────────────────────────────────────────╯\033[0m\n  PROJECT="$dest"; PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
+  printf '\033[1;32m╰───────────────────────────────────────────────╯\033[0m\n'
+  PROJECT="$dest"
+  PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
 }
 # Stream build output unchanged to log files, while highlighting diagnostic lines
 # in the terminal. The original message text is never rewritten.
