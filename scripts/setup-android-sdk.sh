@@ -32,7 +32,7 @@ fi
 
 printf "\n\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n"
 printf "\033[1;33m  IMPORTANT: ANDROID SDK PLATFORM %s IS REQUIRED\033[0m\n" "$API_LEVEL"
-printf "\033[1;33m  To continue APK build, press ENTER or type Y.\033[0m\n"
+printf "\033[1;33m  To continue APK/AAB build, press ENTER or type Y.\033[0m\n"
 printf "\033[1;33m  Type N only if you want to cancel SDK setup.\033[0m\n"
 printf "\033[1;33m  Official Google download: about 60-70 MB.\033[0m\n"
 printf "\033[1;33m  Wait until download and installation finish; keep Termux open.\033[0m\n"
