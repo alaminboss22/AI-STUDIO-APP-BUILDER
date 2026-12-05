@@ -160,8 +160,8 @@ select_gradle_release_artifact(){
   done
   if [ "${#preferred[@]}" -gt 0 ]; then candidates=("${preferred[@]}"); else candidates=("${files[@]}"); fi
   if [ "${#candidates[@]}" -eq 1 ]; then printf '%s' "${candidates[0]}"; return 0; fi
-  printf '\\n[SELECT] Multiple release %s artifacts detected; choose the intended output:\\n' "$kind" >&2
-  for i in "${!candidates[@]}"; do printf '  [%s] %s\\n' "$((i+1))" "${candidates[$i]}" >&2; done
+  printf '\n[SELECT] Multiple release %s artifacts detected; choose the intended output:\n' "$kind" >&2
+  for i in "${!candidates[@]}"; do printf '  [%s] %s\n' "$((i+1))" "${candidates[$i]}" >&2; done
   read -r -p "Artifact number [1-${#candidates[@]}]: " choice
   [[ "$choice" =~ ^[1-9][0-9]*$ ]] && [ "$choice" -le "${#candidates[@]}" ] || {
     error "Invalid artifact selection. Nothing was exported."; return 1;
