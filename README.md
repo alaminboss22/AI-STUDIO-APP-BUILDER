@@ -51,7 +51,7 @@ $HOME/storage/downloads/purenote.zip
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
 ```
 
-Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, Termux:API command package, `aapt2`, `d8`, `apksigner` এবং `zipalign` install/check করবে। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
+Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, Termux:API command package, `aapt2`, `d8` এবং `apksigner` install/check করবে। `zipalign` Termux package list-এ নেই, তাই installer এটি `pkg install` দিয়ে install করার চেষ্টা করে না। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
 
 **একবার Android-এ হাতে install করতে হবে:** Termux এবং Termux:API companion APK। Android app-টি `pkg` দিয়ে install করা যায় না; APK download করে Android installer-এ Install দিন।
 
