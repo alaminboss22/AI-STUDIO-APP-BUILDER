@@ -3,7 +3,10 @@ set -e
 source "$(dirname "$0")/common.sh"
 mkdir -p "$ROOT/projects"
 
-read -r -p "Enter ZIP path (or project folder path): " INPUT
+printf '\\n\\033[1;35m📦 PROJECT PATH\\033[0m\\n'
+printf '\\033[1;37mEnter the full path to a ZIP file or project folder.\\033[0m\\n'
+printf '\\033[1;34mExample: /storage/emulated/0/Download/my-project.zip\\033[0m\\n'
+read -r -p "➜ SOURCE PATH: " INPUT
 INPUT="${INPUT/#\\~/$HOME}"
 [ -e "$INPUT" ] || { echo "[ERROR] Input path does not exist."; pause; exit 1; }
 
@@ -55,7 +58,9 @@ else
   pause
   exit 1
 fi
-echo "[SUCCESS] Project imported: $DEST"
+echo "[SUCCESS] Project imported successfully."
+echo "[SOURCE PATH] $INPUT"
+echo "[PROJECT FOLDER] $DEST"
 echo "[INFO] Project folder name was selected automatically: $NAME"
 echo "[INFO] Existing project folders and original files were preserved."
 pause
