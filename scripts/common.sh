@@ -235,15 +235,11 @@ prepare_release_signing(){
       ""|y|Y|yes|YES|Yes) ;;
       *) error "Signing setup cancelled. No key was created."; return 1 ;;
     esac
-    printf '\n\033[1;36m🔐 STEP 3/3: CREATE SIGNING PASSWORD\033[0m\n'
-    printf '\033[1;37m🔑 Create a password with at least 6 characters.\033[0m\n'
-    printf '\033[1;37m👀 Password will NOT appear while you type.\033[0m\n'
-    printf '\033[1;32m✍️ STEP 1: Type your new password.\033[0m\n'
-    printf '\033[1;32m↵ STEP 2: Press ENTER (↵) to submit it.\033[0m\n'
-    printf '\033[1;37m🔁 If asked, type the SAME password again.\033[0m\n'
-    printf '\033[1;32m↵ Press ENTER (↵) again if prompted.\033[0m\n'
-    printf '\033[1;36m⏳ Please wait while AIAB creates your signing key.\033[0m\n'
-    printf '\033[1;33m🛡️ Keep your password and key safe for future app updates.\033[0m\n'
+    printf '\033[1;36m🔐 SIGNING PASSWORD\033[0m\n'
+    printf '\033[1;37m👀 Typing is hidden.\033[0m\n'
+    printf '\033[1;37m🔑 Password: Minimum 6 characters\033[0m\n'
+    printf '\n'
+    printf '\033[1;32m↵ Press ENTER To Continue.\033[0m\n'
     printf '\n'
     while :; do
       printf '\033[1;36m🔐 Password (hidden; 6+ characters) — type, then press ENTER (↵): \033[0m'
