@@ -56,9 +56,11 @@ while true; do
     printf '\n\033[1;36mWORKSPACE\033[0m\n\033[1;37m%s\033[0m\n' "$ROOT"
     printf '\033[1;36m================================================\033[0m\n\n'
 
-    # The full dashboard header above is the only shared header.
-    # Do not print a second action banner or repeat the workspace here.
-    printf '\n'
+    # Show the selected action's title below the full AIAB system header.
+    printf '\033[1;36m╭────────────────────────────────────────────────────────╮\033[0m\n'
+    printf '\033[1;36m│\033[0m \033[1;37m[%s] %s %s\033[0m\033[1;36m│\033[0m\n' "$number" "$icon" "$title"
+    printf '\033[1;36m╰────────────────────────────────────────────────────────╯\033[0m\n\n'
+
 
     # Preserve the original workflow scripts and their interactive prompts.
     "$SCRIPT_DIR/scripts/$script"
