@@ -2,6 +2,11 @@ output/*
 logs/*
 tmp/*
 *.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
 local.properties
 .env
 .env.*
