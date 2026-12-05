@@ -61,130 +61,108 @@ AIAB-তে `Cannot access project folder` অথবা `Permission denied` দ�
 
 **মনে রাখুন:** Path Mapping শুধু Path রূপান্তর করে; Android Permission Error নিজে থেকে এড়িয়ে যেতে পারে না।
 
-## নতুন Termux-এ প্রথমবার Setup
+## নতুন Termux ব্যবহারকারীর জন্য — প্রথম Install
 
-নতুন অথবা Reset করা Termux-এ নিচের সম্পূর্ণ Command একবার Paste করে চালান। প্রথমে Git Install হবে, Repository Clone হবে, তারপর Installer Package List Update করে প্রয়োজনীয় Build/Runtime Package Install করবে, Storage Permission Setup করবে, Launcher তৈরি করবে এবং Builder চালু করবে।
-
-```bash
-pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
-```
-
-Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8` এবং `apksigner` Install/Check করবে। `zipalign` বর্তমান AIAB Signing Flow-এর ঐচ্ছিক Dependency; Environment Check-এ এটি Optional হিসেবে দেখানো হয়। আগে থেকেই থাকা Package অকারণে পুনরায় Install করা হয় না।
-
-Install সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
+Termux নতুন Install/Reset করলে নিচের কমান্ডটি **একবারে Copy-Paste** করে চালান। এটি Package List আপডেট করবে, Git Install করবে, GitHub থেকে AIAB নামাবে এবং Installer চালাবে।
 
 ```bash
-aiab
+pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-## নতুন ও অভিজ্ঞ Termux ব্যবহারকারীদের কমান্ড
+**Installer নিজে যা করবে:** Termux Package List আপডেট, প্রয়োজনীয় Build Package যাচাই/Install, Shared Storage Permission না থাকলে Permission Setup চেষ্টা, AIAB-এর Private Install Folder-এ ফাইল Copy, `aiab` Launcher তৈরি এবং Builder চালু।
 
-### নতুন ব্যবহারকারী (প্রথমবার Install)
+**প্রথমবার Android Permission চাইলে Allow দিন।** Permission না দিলেও Builder-এর Output Folder-এ APK থাকবে; Downloads-এ Copy নাও হতে পারে।
 
-নতুন Termux হলে একবারে নিচের কমান্ডগুলো ক্রমানুসারে চালান। প্রতিটি ধাপ সফল হলে পরের ধাপে যান।
+### ধাপে ধাপে Install (যদি একসাথে Command চালাতে না চান)
 
-**ধাপ ১ — Package আপডেট ও Git Install**
+**ধাপ ১ — Package আপডেট এবং Git Install**
 
 ```bash
-pkg update -y && pkg upgrade -y && pkg install -y git
+pkg update -y && pkg install -y git
 ```
 
-**ধাপ ২ — AI Studio App Builder Download**
+**ধাপ ২ — GitHub Repository Clone**
 
 ```bash
 git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
 ```
 
-Repository আগে থেকেই থাকলে আবার Clone করবেন না; নিচের Update অংশ ব্যবহার করুন।
+Repository Folder আগে থেকেই থাকলে আবার Clone করবেন না। নিচের Update পদ্ধতি ব্যবহার করুন।
 
-**ধাপ ৩ — Project Folder-এ যান ও Installer চালান**
+**ধাপ ৩ — Installer চালান**
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-Installer-এর নির্দেশনা অনুসরণ করুন। Android Storage Permission চাইলে Allow দিন। Install শেষে চালু করুন:
+Install শেষে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালানোর কমান্ড:
 
 ```bash
 aiab
 ```
 
-### অভিজ্ঞ ব্যবহারকারী (দ্রুত Install / Update)
+### অভিজ্ঞ Termux ব্যবহারকারীর জন্য — দ্রুত Update
 
-Repository আগে Clone করা থাকলে:
+আগে থেকে Clone করা Repository Update করতে:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" || exit 1
+git status --short --branch
 git pull --ff-only
 bash install.sh
 aiab
 ```
 
-**কমান্ডের কাজ:** `git pull --ff-only` শুধু Fast-forward Update করবে; Local পরিবর্তনের সঙ্গে সংঘর্ষ হলে জোর করে Merge করবে না।
+- `git status` Local পরিবর্তন আছে কি না দেখায়।
+- `git pull --ff-only` নিরাপদ Fast-forward Update করে; আলাদা Local Commit থাকলে জোর করে Merge করে না।
+- Pull-এ Error হলে `git reset --hard` বা Project মুছে ফেলবেন না। Error যাচাই করে আগে Local পরিবর্তনের Backup নিন।
 
-### দ্রুত Run ও Environment Check
+### Run, Version ও Environment যাচাই
 
 ```bash
-# Builder চালু
+# AIAB চালু
 aiab
 
-# Project Repository-তে প্রবেশ
+# Repository-তে যান
 cd "$HOME/AI-STUDIO-APP-BUILDER"
 
-# Git-এর বর্তমান অবস্থা দেখুন
+# Branch এবং Local পরিবর্তন দেখুন
 git status --short --branch
 
-# Installed AIAB Version/Files আপডেটের আগে Repository যাচাই
+# সর্বশেষ Commit দেখুন
 git log -1 --oneline
-
-# Build Environment পরীক্ষা
-# AIAB Menu থেকে [5] Check Build Environment নির্বাচন করুন
 ```
 
-### সাধারণ সমস্যা হলে
+Build Tool ও Android SDK পরীক্ষা করতে AIAB Menu থেকে **[5] Check Build Environment** নির্বাচন করুন।
 
-**`aiab: command not found`** — Installer পুনরায় চালান:
+### সাধারণ সমস্যা ও সমাধান
+
+**`aiab: command not found`** — Repository থেকে Installer আবার চালান:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-**Repository Folder নেই** — Clone করুন:
+**Repository Folder পাওয়া যাচ্ছে না** — প্রথমবার Clone করুন:
 
 ```bash
 git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
 ```
 
-**Storage Permission সমস্যা** — চালান এবং Android Popup-এ Allow দিন:
+**Android Storage Permission সমস্যা** — চালান, তারপর Android Popup-এ Allow দিন:
 
 ```bash
 termux-setup-storage
 ```
 
-**Package Mirror/Download সমস্যা** — Termux-এর Repository নির্বাচন করে আবার Update দিন:
+**Package Mirror বা Download Error** — Termux Repository/Mirror নির্বাচন করে Package List আপডেট করুন:
 
 ```bash
 termux-change-repo
 pkg update
 ```
 
-**Build Error** — AIAB Menu থেকে `[5] Check Build Environment` চালান, তারপর Build Log-এর প্রথম প্রকৃত Error পরীক্ষা করুন। Keystore/Password বা Project File মুছে সমস্যা সমাধানের চেষ্টা করবেন না।
-
-## আপডেট
-
-Builder Menu থেকে আগে `[0] Exit` নির্বাচন করে Termux Prompt-এ ফিরে আসুন। তারপর চালান:
-
-```bash
-cd "$HOME/AI-STUDIO-APP-BUILDER" &&
-git pull --ff-only &&
-bash install.sh
-```
-
-আপডেট শেষে চালান:
-
-```bash
-aiab
-```
+**Build Error** — Menu থেকে **[5] Check Build Environment** চালান এবং Build Log-এর প্রথম আসল Error পড়ুন। Keystore, Password বা Project File মুছে সমস্যা সমাধান করবেন না।
 
 ## মেনু
 
