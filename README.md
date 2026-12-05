@@ -200,3 +200,59 @@ This same default key is reusable across projects. The key/password are not writ
 
 **নির্মাতা:** আল আমিন  
 **লাইসেন্স:** MIT
+
+---
+
+## Verified Build Output — PureNote Release APK
+
+<mark>**BUILD SUCCESSFUL in 1m 38s**</mark>
+
+**Release APK signed successfully:**
+
+<mark>`$HOME/.ai-studio-app-builder/output/purenote-9-release.apk`</mark>
+
+**Copied to phone Downloads:**
+
+<mark>`Download/AI-Studio-App-Builder/purenote-9-release.apk`</mark>
+
+**Status:** <mark>**RELEASE APK BUILD COMPLETE**</mark>
+
+The complete Gradle task output and build messages supplied for this run are preserved below.
+
+```text
+> Task :app:compileReleaseArtProfile FROM-CACHE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:extractProguardFiles
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:lintVitalAnalyzeRelease FROM-CACHE
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:optimizeReleaseResources FROM-CACHE
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 1m 38s
+50 actionable tasks: 22 executed, 28 from cache
+Configuration cache entry stored.
+[SECURITY] Using the keystore collected before build: /data/data/com.termux/files/home/.ai-studio-app-builder/keys/aiab-release.jks
+Keystore password for signer #1:
+Key "upload" password for signer #1:
+[SUCCESS] Release-signed APK: /data/data/com.termux/files/home/.ai-studio-app-builder/output/purenote-9-release.apk
+[SUCCESS] Download/AI-Studio-App-Builder/purenote-9-release.apk
+
+RELEASE APK BUILD COMPLETE
+Signed APK: /data/data/com.termux/files/home/.ai-studio-app-builder/output/purenote-9-release.apk
+Saved in phone Downloads when shared storage is enabled.
+
+[1] Install Release APK
+[0] Return
+```
