@@ -2,7 +2,11 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
-select_project || { pause; exit 1; }
+if ! select_project; then
+  if [ "${PROJECT_SELECTION_BACK:-0}" = "1" ]; then exit 0; fi
+  pause
+  exit 1
+fi
 LOG="$(log_file)"
 exec > >(tee "$LOG" | highlight_build_errors) 2>&1
 trap 'handle_build_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
