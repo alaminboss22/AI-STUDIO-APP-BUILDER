@@ -15,7 +15,7 @@ printf '\033[1;37m  💾 STORAGE AVAILABLE\033[0m\n'
 df -h "$HOME" | tail -1
 printf '\n\033[1;33m╭────────────── BUILD TOOLS ─────────────────╮\033[0m\n'
 missing=0
-for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner zipalign; do
+for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner; do
   if command -v "$c" >/dev/null 2>&1; then
     printf '\033[1;32m  ✓  %-20s\033[0m \033[0;37m%s\033[0m\n' "$c" "$(command -v "$c")"
   else
@@ -23,6 +23,11 @@ for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 
     missing=$((missing + 1))
   fi
 done
+if command -v zipalign >/dev/null 2>&1; then
+  printf '\033[1;32m  ✓  %-20s\033[0m \033[0;37m%s\033[0m\n' "zipalign (optional)" "$(command -v zipalign)"
+else
+  printf '\033[1;34m  ℹ  zipalign is optional and not used by current AIAB signing flow.\033[0m\n'
+fi
 
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 printf '\n\033[1;33m╭────────────── ANDROID SDK ──────────────────╮\033[0m\n'
