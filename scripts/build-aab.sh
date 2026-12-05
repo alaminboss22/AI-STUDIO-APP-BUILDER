@@ -4,7 +4,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
 echo "========== RELEASE AAB BUILD =========="
-select_project || { pause; exit 1; }
+if ! select_project; then
+  if [ "${PROJECT_SELECTION_BACK:-0}" = "1" ]; then exit 0; fi
+  pause
+  exit 1
+fi
 
 LOG="$(log_file)"
 mkdir -p "$ROOT/logs"
