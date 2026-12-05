@@ -100,3 +100,14 @@ grep -Fq 'available_kb - reserve_kb' "$COMMON_SCRIPT" || {
   echo "[FAIL] ZIP import must compare expanded archive size with available storage." >&2; exit 1;
 }
 echo "[PASS] ZIP import prevents storage exhaustion"
+
+# Directory imports need the same storage guard and must not recursively copy
+# the projects destination into itself.
+IMPORT_SCRIPT="$REPO_ROOT/scripts/import-project.sh"
+grep -Fq 'du -sk "$SOURCE_REAL"' "$IMPORT_SCRIPT" || {
+  echo "[FAIL] Folder import must measure source size before copying." >&2; exit 1;
+}
+grep -Fq 'SOURCE_REAL" = "$PROJECTS_REAL' "$IMPORT_SCRIPT" || {
+  echo "[FAIL] Import must reject the projects root as its own source." >&2; exit 1;
+}
+echo "[PASS] Folder import storage and recursive-copy guards"
