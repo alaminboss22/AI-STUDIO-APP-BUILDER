@@ -74,8 +74,8 @@ fi
 cd "$PROJECT"
 bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease
 
-AAB="$(find "$PROJECT" -type f -path '*/build/outputs/bundle/release/*.aab' -print 2>/dev/null | head -1)"
-[ -s "$AAB" ] || { echo "[ERROR] Gradle finished, but release AAB was not found."; pause; exit 1; }
+AAB="$(select_gradle_release_artifact aab "$PROJECT")" || { pause; exit 1; }
+[ -s "$AAB" ] || { echo "[ERROR] Selected release AAB is missing or empty: $AAB"; pause; exit 1; }
 
 # Keep a valid Gradle-signed bundle; sign unsigned bundles using the key collected before build.
 VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
