@@ -202,24 +202,34 @@ prepare_release_signing(){
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
 
   printf '\n\033[1;36m╭──────── 🔐 SIGNING GUIDE ────────╮\033[0m\n'
-  printf '\033[1;36m│ 1️⃣  OWN KEY: use your saved .jks │\033[0m\n'
-  printf '\033[1;36m│ 2️⃣  AIAB KEY: use/create AIAB key│\033[0m\n'
-  printf '\033[1;36m╰──────────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m📌 STEP 1: Choose 1 or 2 (Enter = 2)\033[0m\n'
-  printf '\033[1;37m   For your previous AIAB key, choose 2.\033[0m\n'
-  printf '\033[1;33m📂 STEP 2: Own key = paste full .jks path.\033[0m\n'
-  printf '\033[1;37m   AIAB key = press ENTER at the path prompt.\033[0m\n'
-  printf '\033[1;33m🏷️  STEP 3: Alias [upload] = press ENTER.\033[0m\n'
-  printf '\033[1;33m🔒 STEP 4: Enter saved key password (hidden).\033[0m\n'
-  printf '\033[1;37m   Same key password? press ENTER. Never type\033[0m\n'
-  printf '\033[1;37m   passwords into the path or alias prompts.\033[0m\n\n'
+  printf '\033[1;36m│ 1️⃣  OWN KEY: your existing .jks  │\033[0m\n'
+  printf '\033[1;36m│ 2️⃣  AIAB KEY: AIAB saved key     │\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────╯\033[0m\n\n'
+  printf '\033[1;33m╭──── 📌 STEP 1 • SELECT KEY ────╮\033[0m\n'
+  printf '\033[1;37m│ Type 1 = own key; 2 = AIAB key  │\033[0m\n'
+  printf '\033[1;37m│ ENTER = 2 (use your previous key)│\033[0m\n'
+  printf '\033[1;33m╰────────────────────────────────╯\033[0m\n'
+  printf '\033[1;33m╭──── 📂 STEP 2 • KEY FILE ──────╮\033[0m\n'
+  printf '\033[1;37m│ Own key: paste full .jks path  │\033[0m\n'
+  printf '\033[1;37m│ AIAB key: press ENTER           │\033[0m\n'
+  printf '\033[1;33m╰────────────────────────────────╯\033[0m\n'
+  printf '\033[1;33m╭──── 🏷️ STEP 3 • KEY ALIAS ─────╮\033[0m\n'
+  printf '\033[1;37m│ Alias [upload]: press ENTER     │\033[0m\n'
+  printf '\033[1;33m╰────────────────────────────────╯\033[0m\n'
+  printf '\033[1;33m╭──── 🔒 STEP 4 • PASSWORD ──────╮\033[0m\n'
+  printf '\033[1;37m│ Type saved password (hidden)    │\033[0m\n'
+  printf '\033[1;37m│ Same key password? press ENTER │\033[0m\n'
+  printf '\033[1;37m│ Password is never shown on screen.│\033[0m\n'
+  printf '\033[1;33m╰────────────────────────────────╯\033[0m\n\n'
 
-  printf '\033[1;35m➜ Choose key [1=Own / 2=AIAB, Enter=2]: \033[0m'
+  printf '\033[1;33m📌 STEP 1 • SELECT YOUR KEY\033[0m\n'
+  printf '\033[1;35m➜ Choose [1=Own / 2=AIAB, ENTER=2]: \033[0m'
   read -r key_choice
   case "$key_choice" in
     ""|2) KEYSTORE_PATH="$default_keystore" ;;
     1)
-      printf '\033[1;33m📂 Paste your existing .jks file path:\033[0m\n'
+      printf '\033[1;33m📂 STEP 2 • ENTER YOUR KEY FILE\033[0m\n'
+      printf '\033[1;33mPaste the complete path ending in .jks:\033[0m\n'
       printf '\033[1;35m➜ KEY FILE PATH: \033[0m'
       read -r input_path
       if [ -z "$input_path" ]; then
@@ -248,15 +258,19 @@ prepare_release_signing(){
   esac
 
   alias="$requested_alias"
-  printf '\033[1;33m🏷️  KEY ALIAS [%s] (ENTER = keep): \033[0m' "$alias"
+  printf '\033[1;33m🏷️  STEP 3 • CONFIRM KEY ALIAS\033[0m\n'
+  printf '\033[1;37mKeep [upload]? Just press ENTER.\033[0m\n'
+  printf '\033[1;35m➜ KEY ALIAS [%s] (ENTER = keep): \033[0m' "$alias"
   read -r input_path
   [ -n "$input_path" ] && alias="$input_path"
 
   if [ -f "$KEYSTORE_PATH" ]; then
     printf '\033[1;32m✓ Existing key found. It will NOT be overwritten.\033[0m\n'
-    printf '\033[1;33m🔒 Enter the SAVED keystore password (hidden).\033[0m\n'
+    printf '\033[1;33m🔒 STEP 4 • ENTER SAVED PASSWORD\033[0m\n'
+    printf '\033[1;37mType your saved keystore password; input stays hidden.\033[0m\n'
     read -r -s -p $'\033[1;33mKeystore password (hidden): \033[0m' store_pass; printf '\n'
-    printf '\033[1;33m🔑 Key password same? Press ENTER.\033[0m\n'
+    printf '\033[1;33m🔑 STEP 5 • KEY PASSWORD\033[0m\n'
+    printf '\033[1;37mIf it is the same as Step 4, press ENTER.\033[0m\n'
     read -r -s -p $'\033[1;33mKey password (ENTER = same; hidden): \033[0m' key_pass; printf '\n'
     [ -n "$key_pass" ] || key_pass="$store_pass"
     export AIAB_CHECK_STORE="$store_pass"
