@@ -24,7 +24,7 @@ for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 
   fi
 done
 
-SDK="\${ANDROID_HOME:-$HOME/android-sdk}"
+SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 printf '\n\033[1;33m╭────────────── ANDROID SDK ──────────────────╮\033[0m\n'
 printf '\033[1;36m  📦 SDK PATH\033[0m\n  %s\n' "$SDK"
 if [ -s "$SDK/platforms/android-35/android.jar" ]; then
