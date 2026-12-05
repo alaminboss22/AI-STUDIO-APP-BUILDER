@@ -37,4 +37,45 @@ printf "\033[1;33m  Type N only if you want to cancel SDK setup.\033[0m\n"
 printf "\033[1;33m  Official Google download: about 60-70 MB.\033[0m\n"
 printf "\033[1;33m  Wait until download and installation finish; keep Termux open.\033[0m\n"
 printf "\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n\n"
-read -r -p $'
+read -r -p $'\033[1;33mDownload and install now? [Y/n] (ENTER = YES): \033[0m' answer
+case "${answer:-Y}" in
+  n|N|no|NO) echo "[CANCELLED] SDK setup skipped."; exit 1 ;;
+esac
+
+rm -rf "$TEMP_DIR"
+mkdir -p "$TEMP_DIR"
+if [ ! -s "$ARCHIVE" ]; then
+  printf "\033[1;33m[1/3] Downloading official Android SDK Platform %s...\033[0m\n" "$API_LEVEL"
+  printf "\033[1;33mPlease wait. Keep Termux open until setup completes.\033[0m\n"
+  curl -fL --retry 3 --retry-delay 2 "$URL" -o "$ARCHIVE"
+fi
+
+printf "\033[1;33m[2/3] Extracting platform files...\033[0m\n"
+unzip -q "$ARCHIVE" -d "$TEMP_DIR"
+FOUND_JAR="$(find "$TEMP_DIR" -type f -name android.jar -print -quit)"
+[ -n "$FOUND_JAR" ] || {
+  echo "[ERROR] Download archive did not contain android.jar. Archive retained for inspection."
+  exit 1
+}
+FOUND_DIR="$(dirname "$FOUND_JAR")"
+mkdir -p "$PLATFORM_DIR"
+cp -a "$FOUND_DIR"/. "$PLATFORM_DIR"/
+[ -s "$ANDROID_JAR" ] || {
+  echo "[ERROR] SDK verification failed: android.jar missing after extraction."
+  exit 1
+}
+
+# Save SDK_HOME only if the shell has no explicit setting.
+# Do not overwrite a custom ANDROID_HOME configuration.
+if ! grep -Eq "^[[:space:]]*(export[[:space:]]+)?ANDROID_HOME=" "$HOME/.bashrc" 2>/dev/null; then
+  printf -v SDK_ROOT_QUOTED "%q" "$SDK_ROOT"
+  printf "\n# AI Studio App Builder Android SDK\nexport ANDROID_HOME=%s\n" "$SDK_ROOT_QUOTED" >> "$HOME/.bashrc"
+fi
+export ANDROID_HOME="$SDK_ROOT"
+export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+
+printf "\033[1;33m[3/3] Verifying installation...\033[0m\n"
+echo "[SUCCESS] Android SDK Platform $API_LEVEL installed."
+echo "android.jar: $ANDROID_JAR"
+echo "ANDROID_HOME: $ANDROID_HOME"
+echo "Run source ~/.bashrc to refresh the environment in other Termux sessions."
