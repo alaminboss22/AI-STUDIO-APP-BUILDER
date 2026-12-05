@@ -96,6 +96,18 @@ select_project(){
 
 # Stream build output unchanged to log files, while highlighting diagnostic lines
 # in the terminal. The original message text is never rewritten.
+# Pause on unexpected build-script failures so the error stays visible before
+# the launcher returns to its menu. The full terminal output is already logged.
+handle_build_error(){
+  local status="${1:-1}" line="${2:-unknown}" command_text="${3:-unknown}"
+  trap - ERR
+  printf '\\033[1;37;41m[ BUILD FAILED ]\\033[0m \\033[1;31mExit code: %s\\033[0m\\n' "$status"
+  printf '\\033[1;31mAt line %s: %s\\033[0m\\n' "$line" "$command_text"
+  [ -n "${LOG:-}" ] && printf 'Full log: %s\\n' "$LOG"
+  pause
+  exit "$status"
+}
+
 highlight_build_errors(){
   awk '{
     line=$0; lower=tolower(line);
