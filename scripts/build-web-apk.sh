@@ -81,7 +81,7 @@ if [ -n "$ANDROID_DIR" ]; then
   # Gradle needs a real SDK directory and platform android.jar, not only sdk.dir.
   if [ ! -s "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
     echo "[SDK SETUP] Android SDK Platform 35 is missing. Starting the project SDK setup..."
-    "$SCRIPT_DIR/setup-android-sdk.sh" || { echo "[ERROR] Android SDK setup did not complete."; pause; exit 1; }
+    bash "$SCRIPT_DIR/setup-android-sdk.sh" || { echo "[ERROR] Android SDK setup did not complete."; pause; exit 1; }
   fi
   [ -s "$ANDROID_HOME/platforms/android-35/android.jar" ] || {
     echo "[ERROR] SDK location is set but android.jar is missing: $ANDROID_HOME/platforms/android-35/android.jar"
@@ -292,7 +292,13 @@ fi
 cd "$WEB_DIR"
 node -e 'const p=require("./package.json"); if(!p.scripts||!p.scripts.build) { console.error("[ERROR] package.json has no build script."); process.exit(2); }' || { echo "This web project needs a valid npm build script."; pause; exit 1; }
 echo "[1/4] Install project dependencies (single process)"
-npm install --no-audit --no-fund --maxsockets=1
+if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+  echo "[INFO] Lockfile detected; installing exact locked dependencies with npm ci."
+  npm ci --no-audit --no-fund --maxsockets=1
+else
+  echo "[INFO] No npm lockfile found; resolving dependencies with npm install."
+  npm install --no-audit --no-fund --maxsockets=1
+fi
 echo "[2/4] Build web assets"
 # Vite accepts --base=./; many other web frameworks reject this argument.
 IS_VITE="$(node -e 'const p=require("./package.json"); const d={...(p.dependencies||{}),...(p.devDependencies||{})}; process.stdout.write(Boolean(d.vite || /(^|[ &])vite([ &]|$)/.test(p.scripts?.build||"")) ? "yes" : "no")')"
