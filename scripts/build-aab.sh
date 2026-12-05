@@ -54,6 +54,23 @@ if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
 fi
 GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
 echo "[AAPT2 FIX] Using Termux native AAPT2: $AAPT2_BIN"
+# Establish the SDK root consistently and ensure a platform is present before
+# Gradle runs. AAB builds must not depend on the APK workflow having run first.
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+if [ ! -s "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+  echo "[SDK SETUP] Android SDK Platform 35 is missing. Starting setup..."
+  bash "$SCRIPT_DIR/setup-android-sdk.sh" || {
+    echo "[ERROR] Android SDK Platform setup did not complete."
+    pause
+    exit 1
+  }
+fi
+[ -s "$ANDROID_HOME/platforms/android-35/android.jar" ] || {
+  echo "[ERROR] Android SDK Platform 35 is still missing: $ANDROID_HOME/platforms/android-35/android.jar"
+  pause
+  exit 1
+}
 cd "$PROJECT"
 bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease
 
