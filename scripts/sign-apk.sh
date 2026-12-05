@@ -10,7 +10,7 @@ APK="${APK/#\~/$HOME}"
 [ -s "$APK" ] || { echo "[ERROR] APK file not found: $APK"; pause; exit 1; }
 read -r -p "Keystore path (leave blank to create/use default release key): " KEYSTORE
 KEYSTORE="${KEYSTORE/#\~/$HOME}"
-if [ -z "$KEYSTORE" ]; then KEYSTORE="$HOME/.aiab-release.keystore"; fi
+if [ -z "$KEYSTORE" ]; then KEYSTORE="$ROOT/keys/aiab-release.jks"; fi
 if [ ! -f "$KEYSTORE" ]; then
   echo "[INFO] No keystore found at: $KEYSTORE"
   read -r -p "Create a new private release keystore here? [y/N]: " MAKE_KEY
