@@ -7,6 +7,9 @@ if ! select_project; then
   pause
   exit 1
 fi
+
+# Repair required Termux packages before Gradle/npm work begins.
+bash "$SCRIPT_DIR/ensure-termux-packages.sh"
 LOG="$(log_file)"
 exec > >(tee "$LOG" | highlight_build_errors) 2>&1
 trap 'handle_build_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
