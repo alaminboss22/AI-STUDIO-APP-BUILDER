@@ -94,7 +94,7 @@ select_project(){
   printf '\033[1;34m│ ✓ Existing projects and ZIPs are preserved.\033[0m\n'
   printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n\n'
   local project_path
-  read -r -p $'\033[1;35m  ➜  PROJECT PATH: \033[0m' project_path
+  printf '\\n\\033[1;35m  📦 PROJECT PATH\\033[0m\\n'\n  printf '\\033[1;37m  Enter the full path to your project folder or ZIP file.\\033[0m\\n'\n  printf '\\033[1;34m  Example: /storage/emulated/0/Download/my-project.zip\\033[0m\\n'\n  read -r -p $'\\033[1;35m  ➜  SOURCE PATH: \\033[0m' project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
@@ -176,12 +176,13 @@ prepare_release_signing(){
   default_keystore="$ROOT/keys/aiab-release.jks"
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
   printf '\n\033[1;36m╭────────────── 🔐 SIGNING SETUP ──────────────╮\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;32m[1]\033[0m \033[1;37mSelect a keystore\033[0m                    \033[1;36m│\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;32m[2]\033[0m \033[1;37mEnter = use AIAB default key\033[0m         \033[1;36m│\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;37m🔑 Own Key: enter its full file path\033[0m      \033[1;36m│\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;32m↵ ENTER: use/create AIAB default key\033[0m       \033[1;36m│\033[0m\n'
   printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m  📍 DEFAULT KEY LOCATION\033[0m\n'
-  printf '\033[0;37m  %s\033[0m\n\n' "$default_keystore"
-  printf '\033[1;35m  ➜ KEYSTORE PATH \033[0m\033[1;37m(Enter = default): \033[0m'
+  printf '\033[1;33m  📍 DEFAULT SIGNING KEY\033[0m\n'
+  printf '\033[1;37m  %s\033[0m\n' "$default_keystore"
+  printf '\033[1;34m  💡 First-time user? Just press ENTER.\033[0m\n\n'
+  printf '\033[1;35m  ➜ EXISTING KEY FILE PATH (Enter = default): \033[0m'
   read -r input_path
   if [ -n "$input_path" ]; then
     input_path="${input_path#\"}"; input_path="${input_path%\"}"
