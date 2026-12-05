@@ -1,35 +1,66 @@
-# AI Studio App Builder (AIAB) — Android APK Builder for Termux | Build APK & AAB on Android
+<div align="center">
 
-**AI Studio App Builder (AIAB)** is a **Termux Android APK builder** designed for Android phones. Use the Termux command-line environment to build Android **APK** and **AAB (Android App Bundle)** files from supported Android Gradle projects and build-ready Web projects. AIAB also provides Release APK signing and signature verification—all from your phone, without a PC.
+# AI Studio App Builder (AIAB)
 
-This repository focuses on **Termux for Android app development**: installing build tools in Termux, importing project files from Android storage, running mobile Gradle builds, and managing signed APK output.
+### Termux Android APK & AAB Builder
 
-- Main environment: **Termux on Android (ARM64)**
-- Use case: Android app building and development from the Termux terminal
-- Build formats: Android APK and Android App Bundle (AAB)
-- Project input: Android project folder or ZIP stored on the phone, including Downloads
-- Signing: Reusable Release Keystore, APK signing, and signature verification
-- Setup: Shell installer and the `aiab` terminal launcher
-- Repository: https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER
+<img src="assets/screenshots/03-aiab-main-menu.jpg" width="170" alt="AI Studio App Builder running in Termux on Android" />
 
-<p align="center">
-  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder terminal menu in Termux on Android" width="90%">
-</p>
+**Build Android APK and AAB packages directly on your Android phone with Termux.**
 
-### What You Can Do with Termux
+Build supported Android Gradle projects and WebView apps, sign Release APKs, and verify APK signatures—without a PC.
 
-AIAB brings an Android build workflow to the Termux terminal. It is intended for users who want to work with Android projects directly on their phone.
+[![Termux](https://img.shields.io/badge/Environment-Termux-009688?style=for-the-badge&logo=linux&logoColor=white)](https://termux.dev/)
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://www.android.com/)
+[![APK](https://img.shields.io/badge/Build-APK%20%7C%20AAB-blue?style=for-the-badge)](https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER)
 
-- Install and run the AIAB shell tool from Termux.
-- Build supported Android Gradle projects with the Android SDK and Java environment.
-- Package supported Web projects as Android WebView APKs.
-- Import project folders or ZIP archives from Android shared storage.
-- Create or reuse a Release Keystore, sign APK files, and verify signatures.
-- Keep build outputs in AIAB's private Termux directory and optionally copy them to Downloads.
+</div>
 
-**Termux is the required command-line environment.** AIAB is not a Windows, macOS, or desktop installer. Build compatibility depends on the project structure, Android SDK/Gradle requirements, available device memory, storage, and the packages supported by your Termux setup.
+---
 
-### Quick Install: Android APK Builder in Termux
+## What Is AI Studio App Builder?
+
+**AI Studio App Builder (AIAB)** is a Termux-based Android build utility. It brings a mobile Android app build workflow to the Linux command-line environment on your phone.
+
+With AIAB, you can import supported project folders or ZIP files from Android storage, build Release APKs or Android App Bundles, manage a reusable signing key, and check APK signatures.
+
+AIAB is designed for Android users who want to build apps on-device using Termux, Android SDK, Java, and Gradle. It is a command-line tool—not a desktop application.
+
+## Main Features
+
+- **Termux-first workflow:** Run the builder from the Android Termux terminal.
+- **APK build:** Build supported Native Android Gradle projects and supported Web projects packaged as WebView APKs.
+- **AAB build:** Build Android App Bundles from supported Native Android Gradle projects.
+- **Project import:** Use an Android project folder or ZIP path from your phone's storage.
+- **Release signing:** Create or reuse a Release Keystore.
+- **Signature verification:** Verify APK signatures after signing/building.
+- **Build environment check:** Check required tools and SDK configuration.
+- **Phone-friendly output:** Keep build files in AIAB's private output directory and optionally copy APKs to Downloads.
+
+## Project Preview
+
+<div align="center">
+
+<img src="assets/screenshots/01-storage-permission.jpg" width="160" alt="Termux storage permission setup" />
+<img src="assets/screenshots/02-file-path-guide.jpg" width="160" alt="Android project ZIP path guide" />
+<img src="assets/screenshots/03-aiab-main-menu.jpg" width="160" alt="AIAB main menu in Termux" />
+
+</div>
+
+## Termux and Android Requirements
+
+- Android phone running a compatible Termux environment (ARM64 workflow).
+- Termux installed from a trusted source.
+- Internet access for initial package and SDK downloads.
+- Sufficient free storage and RAM for the selected project.
+- Java, Android SDK, Gradle requirements, and Termux build packages appropriate for the project.
+- Android Shared Storage permission when importing projects from Downloads or copying output there.
+
+AIAB's compatibility depends on the project build configuration and the Android/Termux environment. Not every ZIP or HTML file is automatically an Android app project.
+
+## Quick Install in Termux
+
+Run this command in Termux to install AIAB:
 
 ```bash
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
@@ -40,6 +71,7 @@ Launch the Builder later with:
 ```bash
 aiab
 ```
+
 
 ### Termux on Android: Storage Setup and Project Import
 
@@ -433,3 +465,22 @@ Saved in phone Downloads when shared storage is enabled.
 [1] Install Release APK
 [0] Return
 ```
+
+## Who Is AIAB For?
+
+AIAB is useful for Android and Termux users, app developers, students, and learners who want to experiment with supported Android or Web app projects directly on their phone. Basic familiarity with the Termux terminal and project build files is helpful.
+
+## Contributing
+
+Suggestions, bug reports, and improvements are welcome. Please open an issue or submit a pull request through this GitHub repository. Do not include private signing keys, passwords, API credentials, or personal data in issues or commits.
+
+## Support the Project
+
+If AIAB is useful to you, consider starring the repository and sharing it with other Termux and Android development users.
+
+<div align="center">
+
+**Made for Android app building with Termux**
+
+</div>
+
