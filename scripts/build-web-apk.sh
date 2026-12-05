@@ -150,111 +150,37 @@ if [ -n "$ANDROID_DIR" ]; then
   restore_wrapper_properties
   trap - EXIT INT TERM
 
-  # Gradle may report SDK packages whose licenses are not accepted or which are missing.
-  # Read package IDs from its own error output, accept SDK licenses, install only those
-  # requested packages, then retry the build once. This keeps arbitrary project SDK
-  # requirements supported without hard-coding a particular API level.
-  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi 'licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing' "$BUILD_LOG"; then
-    SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
-    if [ -z "$SDKMANAGER" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
-      SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort | tail -1)"
-    fi
-    if [ -z "$SDKMANAGER" ] || [ ! -f "$SDKMANAGER" ]; then
-      echo "[SDK FIX] sdkmanager is missing. Installing official Android Command-line Tools..."
-      for required in curl unzip; do
-        command -v "$required" >/dev/null 2>&1 || {
-          echo "[ERROR] Missing command: $required. Install it with: pkg install $required"
-          pause
-          exit 1
-        }
-      done
-      TOOLS_VERSION="15859902"
-      TOOLS_ARCHIVE="$ROOT/downloads/commandlinetools-linux-${TOOLS_VERSION}_latest.zip"
-      TOOLS_TEMP="$ROOT/tmp/android-commandline-tools"
-      TOOLS_DIR="$ANDROID_HOME/cmdline-tools/latest"
-      mkdir -p "$ROOT/downloads" "$ROOT/tmp" "$ANDROID_HOME/cmdline-tools"
-      if [ ! -s "$TOOLS_ARCHIVE" ]; then
-        curl -fL --retry 3 --retry-delay 3 \
-          "https://dl.google.com/android/repository/commandlinetools-linux-${TOOLS_VERSION}_latest.zip" \
-          -o "$TOOLS_ARCHIVE" || {
-            echo "[ERROR] Android Command-line Tools download failed."
-            pause
-            exit 1
-          }
-      fi
-      rm -rf "$TOOLS_TEMP"
-      mkdir -p "$TOOLS_TEMP" "$TOOLS_DIR"
-      unzip -q "$TOOLS_ARCHIVE" -d "$TOOLS_TEMP" || {
-        echo "[ERROR] Could not extract Android Command-line Tools archive."
-        pause
-        exit 1
-      }
-      [ -f "$TOOLS_TEMP/cmdline-tools/bin/sdkmanager" ] || {
-        echo "[ERROR] Downloaded archive does not contain sdkmanager."
-        pause
-        exit 1
-      }
-      cp -a "$TOOLS_TEMP/cmdline-tools/." "$TOOLS_DIR/"
-      SDKMANAGER="$TOOLS_DIR/bin/sdkmanager"
-      chmod +x "$SDKMANAGER"
-      echo "[SDK FIX] sdkmanager installed: $SDKMANAGER"
-    fi
-    # sdkmanager on Android/Termux requires JAVA_HOME even when java is on PATH.
-    JAVA_BIN="$(command -v java 2>/dev/null || true)"
-    if [ -z "$JAVA_BIN" ]; then
-      echo "[ERROR] Java runtime is not available. Install it with: pkg install openjdk-21"
-      pause
-      exit 1
-    fi
-    # Ask the installed JVM for its own home directory. Termux Java may be
-    # exposed through wrapper/symlink paths, so dirname(readlink(java)) is unsafe.
-    JAVA_HOME="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^[[:space:]]*java.home = //p' | head -1)"
-    if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
-      JAVA_REAL="$(readlink -f "$JAVA_BIN" 2>/dev/null || printf '%s' "$JAVA_BIN")"
-      JAVA_HOME="$(dirname "$(dirname "$JAVA_REAL")")"
-    fi
-    if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
-      echo "[ERROR] Could not resolve a valid JDK home for sdkmanager."
-      echo "[DIAGNOSTIC] java command: $JAVA_BIN"
-      java -version 2>&1 || true
-      echo "[FIX] Run: pkg install openjdk-21"
-      pause
-      exit 1
-    fi
-    export JAVA_HOME
-    export PATH="$JAVA_HOME/bin:$PATH"
-    echo "[SDK FIX] Verified JAVA_HOME=$JAVA_HOME"
-    "$JAVA_HOME/bin/java" -version
-    bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version || {
-      echo "[ERROR] sdkmanager cannot start with the detected Java runtime."
-      pause
-      exit 1
-    }
-    mapfile -t SDK_PACKAGES < <(grep -oE '(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+' "$BUILD_LOG" | sort -u)
+  # Install Gradle-reported SDK packages/licenses with the shared, checksum-verified
+  # setup routine. Then retry once; preserve the original failure if setup fails.
+  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing" "$BUILD_LOG"; then
+    mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$BUILD_LOG" | sort -u)
     if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
-      echo "[ERROR] SDK license/package failure detected, but no package IDs could be extracted."
-      echo "Review build log: $BUILD_LOG"
-      pause
-      exit 1
+      echo "[SDK AUTO-FIX] Gradle reported an SDK license/package issue, but package IDs could not be extracted."
+    else
+      printf "\\033[1;33m[SDK AUTO-FIX] Installing/accepting packages requested by Gradle:\\033[0m\\n"
+      printf "  • %s\\n" "${SDK_PACKAGES[@]}"
+      if bash "$SCRIPT_DIR/ensure-sdk-packages.sh" "${SDK_PACKAGES[@]}"; then
+        echo "[SDK AUTO-FIX] SDK setup completed. Retrying APK build once..."
+        set +e
+        bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+        BUILD_STATUS=${PIPESTATUS[0]}
+        set -e
+      else
+        echo "[SDK AUTO-FIX] SDK setup failed; see the diagnostic above."
+      fi
     fi
-    echo "[SDK FIX] Accepting Android SDK licenses..."
-    yes | bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
-    echo "[SDK FIX] Installing packages requested by this project:"
-    printf '  - %s\n' "${SDK_PACKAGES[@]}"
-    bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
-    echo "[2/2] Retry Gradle assembleRelease after SDK setup"
-    bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
-  elif [ "$BUILD_STATUS" -ne 0 ]; then
+  fi
+
+  if [ "$BUILD_STATUS" -ne 0 ]; then
     if grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
       echo "[ERROR] This project requires a Gradle release keystore that is not configured/found."
-      echo "Configure its release signing, or remove the broken release signingConfig."
-      echo "AIAB will then apply its private release key to the generated APK."
+      echo "[FIX] Configure its release signing, or remove the broken release signingConfig."
+      echo "AIAB can then apply its private release key to the generated APK."
     fi
-    echo "[ERROR] Gradle release build failed. Full log: $BUILD_LOG"
+    echo "[ERROR] Gradle release build failed after automatic SDK repair/retry. Full log: $BUILD_LOG"
     pause
     exit "$BUILD_STATUS"
   fi
-
   APK="$(select_gradle_release_artifact apk "$ANDROID_DIR")" || { pause; exit 1; }
   [ -s "$APK" ] || { echo "[ERROR] Selected release APK is missing or empty: $APK"; pause; exit 1; }
   NAME="$(basename "$PROJECT")"
