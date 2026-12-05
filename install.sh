@@ -11,7 +11,7 @@ fi
 printf '\033[1;36m[SETUP] Updating Termux package lists...\033[0m\n'
 pkg update -y
 
-REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget termux-api aapt2 apksigner d8)
+REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget aapt2 apksigner d8)
 MISSING_PACKAGES=()
 for package in "${REQUIRED_PACKAGES[@]}"; do
   if ! dpkg -s "$package" >/dev/null 2>&1; then
@@ -32,13 +32,6 @@ if [ ! -d "$HOME/storage/downloads" ] && command -v termux-setup-storage >/dev/n
   termux-setup-storage || echo "[INFO] Storage permission skipped; output remains available in AIAB."
 fi
 
-if ! command -v termux-storage-get >/dev/null 2>&1; then
-  echo "[WARNING] termux-storage-get command is still missing after package setup."
-fi
-echo
-echo "[ONE-TIME ANDROID APP] Install the Termux:API companion APK in Android if not installed:"
-echo "https://f-droid.org/repo/com.termux.api_1002.apk"
-echo "After installing the companion app, close and reopen Termux before using the ZIP picker."
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 INSTALL_DIR="$HOME/.local/share/ai-studio-app-builder"
 BIN_DIR="$HOME/.local/bin"
