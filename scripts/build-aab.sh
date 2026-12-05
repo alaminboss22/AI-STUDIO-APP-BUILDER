@@ -13,6 +13,7 @@ fi
 LOG="$(log_file)"
 mkdir -p "$ROOT/logs"
 exec > >(tee "$LOG" | highlight_build_errors) 2>&1
+BUILD_LOG="$ROOT/logs/aab-gradle-$(date +%Y%m%d-%H%M%S).log"
 trap 'handle_build_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
 # Find an Android Gradle project inside the selected folder if needed.
@@ -103,15 +104,14 @@ fi
 }
 cd "$PROJECT"
 BUILD_STATUS=0
-if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
-  BUILD_STATUS=0
-else
-  BUILD_STATUS=$?
-fi
+set +e
+bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease 2>&1 | tee -a "$BUILD_LOG"
+BUILD_STATUS=${PIPESTATUS[0]}
+set -e
 
 # Automatically install SDK packages/licenses reported by Gradle, then retry once.
-  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "Failed to install the following Android SDK packages|licen[cs]e(s)?[^[:cntrl:]]*(not accepted|not been accepted)|not accepted[^[:cntrl:]]*licen[cs]e|Checking the license for package.*SDK|Android SDK (Build-Tools|Platform).*not accepted" "$LOG" ; then
-  mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$LOG" | sort -u)
+  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "Failed to install the following Android SDK packages|license|licence|not accepted|not been accepted|SDK packages" "$BUILD_LOG"; then
+  mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$BUILD_LOG" | sort -u)
   if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
     echo "[SDK AUTO-FIX] Gradle reported an SDK license/package issue, but no package IDs were read from its log."
     echo "[INFO] Full log: $LOG"
@@ -120,11 +120,10 @@ fi
     printf "  • %s\n" "${SDK_PACKAGES[@]}"
     if bash "$SCRIPT_DIR/ensure-sdk-packages.sh" "${SDK_PACKAGES[@]}"; then
       echo "[SDK AUTO-FIX] Packages installed and licenses accepted. Retrying AAB build once..."
-      if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
-        BUILD_STATUS=0
-      else
-        BUILD_STATUS=$?
-      fi
+      set +e
+      bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease 2>&1 | tee -a "$BUILD_LOG"
+      BUILD_STATUS=${PIPESTATUS[0]}
+      set -e
     else
       echo "[SDK AUTO-FIX] Automatic SDK setup failed; see the messages above and full build log."
     fi
