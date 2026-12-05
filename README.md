@@ -6,20 +6,19 @@
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন ও যাচাই করার টুল।**
 
-## প্রয়োজনীয় Termux অ্যাপ (গুরুত্বপূর্ণ)
+## Folder Path দিয়ে Project Import
 
-Android File Picker ব্যবহার করে ZIP ইমপোর্ট করার আগে F-Droid থেকে **Termux** এবং এর সহায়ক **Termux:API** অ্যাপ ইনস্টল করুন:
+Build করার সময় Builder-এ project folder অথবা ZIP file-এর full path লিখুন। Android document picker বা অতিরিক্ত API app/package দরকার নেই।
 
-- [Termux APK — Direct Download](https://f-droid.org/repo/com.termux_1002.apk)
-- [Termux:API APK — Direct Download](https://f-droid.org/repo/com.termux.api_1002.apk)
+উদাহরণ:
 
-Termux-এর ভেতরে API কমান্ড প্যাকেজটি ইনস্টল করুন:
-
-```bash
-pkg install termux-api -y
+```text
+$HOME/storage/downloads/my-project
+$HOME/storage/downloads/my-project.zip
+/storage/emulated/0/Download/my-project
 ```
 
-`termux-storage-get` Android File Picker খুলে নির্বাচিত ZIP Termux-এর private storage-এ কপি করে। Companion app ইনস্টল না থাকলে command package থাকলেও picker কাজ করবে না—Android-এ Termux:API APK ইনস্টল করে Termux পুনরায় খুলুন।
+Folder path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল copy, move বা delete করবে না। ZIP path দিলে ZIP যাচাই করে AIAB workspace-এর নতুন numbered folder-এ extract করবে; original ZIP ও আগের project folder থাকবে।
 
 ## Termux Storage Permission (ZIP ইমপোর্টের জন্য গুরুত্বপূর্ণ)
 
@@ -51,14 +50,7 @@ $HOME/storage/downloads/purenote.zip
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
 ```
 
-Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, Termux:API command package, `aapt2`, `d8` এবং `apksigner` install/check করবে। `zipalign` Termux package list-এ নেই, তাই installer এটি `pkg install` দিয়ে install করার চেষ্টা করে না। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
-
-**একবার Android-এ হাতে install করতে হবে:** Termux এবং Termux:API companion APK। Android app-টি `pkg` দিয়ে install করা যায় না; APK download করে Android installer-এ Install দিন।
-
-- [Termux APK — Direct Download](https://f-droid.org/repo/com.termux_1002.apk)
-- [Termux:API APK — Direct Download](https://f-droid.org/repo/com.termux.api_1002.apk)
-
-Installer Termux-এর `termux-api` package install করবে। Android permission prompt এলে **Allow** দিন। Termux:API app install করার পর Termux বন্ধ করে আবার খুলুন।
+Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8` এবং `apksigner` install/check করবে। `zipalign` Termux package list-এ নেই, তাই installer এটি `pkg install` দিয়ে install করার চেষ্টা করে না। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
 
 ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
@@ -93,7 +85,7 @@ aiab
 
 ## প্রজেক্ট থেকে APK তৈরি
 
-`Build APK` অথবা `Build AAB` নির্বাচন করলে Android File Picker সরাসরি খুলবে। ZIP নির্বাচন করুন; ZIP AIAB-এর private workspace-এ copy ও extract হবে। একই নামে folder থাকলে নতুন numbered folder হবে। Original ZIP এবং আগের project folder অপরিবর্তিত থাকবে.
+`Build APK` অথবা `Build AAB` নির্বাচন করলে project folder অথবা ZIP file-এর path লিখুন। Folder সরাসরি ব্যবহৃত হবে; ZIP AIAB workspace-এ extract হবে।
 
 সমর্থিত প্রজেক্ট:
 
