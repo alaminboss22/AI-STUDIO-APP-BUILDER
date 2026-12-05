@@ -128,7 +128,7 @@ prepare_release_signing(){
   command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
   safe_name="$(printf '%s' "$project_label" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9._-')"
   [ -n "$safe_name" ] || safe_name="app"
-  default_keystore="$ROOT/keys/$safe_name-release.jks"
+  default_keystore="$ROOT/keys/aiab-release.jks"
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
   echo
   echo "========== RELEASE SIGNING SETUP (BEFORE BUILD) =========="
