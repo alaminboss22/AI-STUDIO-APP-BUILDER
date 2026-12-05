@@ -34,6 +34,7 @@ while true; do
   printf "[1;35m[3][0m  [1;37m🛡️  Sign APK[0m\n"
   printf "[1;33m[4][0m  [1;37m🔍  Verify APK Signature[0m\n"
   printf "[1;32m[5][0m  [1;37m⚙️  Check Build Environment[0m\n"
+  printf "\033[1;34m[6]\033[0m  \033[1;37m🔐  Create Signing Key\033[0m\n"
   printf "[1;31m[0][0m  [1;37m🚪  Exit[0m\n"
   printf "[1;36m╚══════════════════════════════════════════════════╝[0m\n"
   printf "${C_BORDER}==================================================${C_RESET}\n"
@@ -45,6 +46,7 @@ while true; do
     3) "$SCRIPT_DIR/scripts/sign-apk.sh" ;;
     4) "$SCRIPT_DIR/scripts/verify-apk-signature.sh" ;;
     5) "$SCRIPT_DIR/scripts/check-requirements.sh" ;;
+    6) "$SCRIPT_DIR/scripts/create-signing-key.sh" ;;
     0) show_exit_screen; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
