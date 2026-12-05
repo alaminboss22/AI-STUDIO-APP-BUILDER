@@ -172,12 +172,27 @@ if [ -e "$OUTPUT" ]; then OUTPUT="$ROOT/output/$APP_NAME-release-$(date +%Y%m%d-
 cp "$AAB" "$OUTPUT"
 case "$AAB" in "$ROOT/tmp/aiab-release-"*.aab) rm -f "$AAB" ;; esac
 if [ -d "$HOME/storage/downloads" ] && mkdir -p "$HOME/storage/downloads/AI-Studio-App-Builder" 2>/dev/null && cp "$OUTPUT" "$HOME/storage/downloads/AI-Studio-App-Builder/"; then
-  echo "Phone: Download/AI-Studio-App-Builder/$(basename "$OUTPUT")"
+  PHONE_OUTPUT="$HOME/storage/downloads/AI-Studio-App-Builder/$(basename "$OUTPUT")"
 else
-  echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+  PHONE_OUTPUT=""
 fi
-echo
-echo "[SUCCESS] Signed Release AAB created and verified."
-echo "Output: $OUTPUT"
-echo "[REMINDER] Check package ID, version, app icon, listing, privacy and Play Console requirements."
+
+printf "\\n\\033[1;32m╔══════════════════════════════════════════════╗\\033[0m\\n"
+printf "\\033[1;32m║           ✅ BUILD SUCCESSFUL               ║\\033[0m\\n"
+printf "\\033[1;32m║       ✅ SIGNED RELEASE AAB VERIFIED        ║\\033[0m\\n"
+printf "\\033[1;32m╚══════════════════════════════════════════════╝\\033[0m\\n"
+printf "\\n\\033[1;36m📦 AAB FILE NAME\\033[0m\\n"
+printf "\\033[1;37m%s\\033[0m\\n" "$(basename "$OUTPUT")"
+printf "\\n\\033[1;36m📍 INTERNAL OUTPUT LOCATION\\033[0m\\n"
+printf "\\033[1;33m%s\\033[0m\\n" "$OUTPUT"
+if [ -n "$PHONE_OUTPUT" ]; then
+  printf "\\n\\033[1;36m📱 SAVED IN PHONE DOWNLOADS\\033[0m\\n"
+  printf "\\033[1;32m%s\\033[0m\\n" "$PHONE_OUTPUT"
+else
+  printf "\\n\\033[1;33m⚠️ PHONE DOWNLOAD COPY NOT AVAILABLE\\033[0m\\n"
+  printf "\\033[1;37mEnable shared storage with termux-setup-storage, then export the file.\\033[0m\\n"
+fi
+printf "\\n\\033[1;33m⚠️ REMINDER\\033[0m\\n"
+printf "Check package ID, version, app icon, listing, privacy and Play Console requirements.\\n"
+printf "\\n\\033[1;36m↵ Press Enter to return to Main Dashboard\\033[0m\\n"
 pause
