@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 ROOT="${AIAB_HOME:-$HOME/.ai-studio-app-builder}"
+
+# Consistent high-visibility terminal errors: bold red text with a red label.
+error(){ printf '\\033[1;37;41m[ ERROR ]\\033[0m \\033[1;31m%s\\033[0m\\n' "$*"; }
 pause(){ printf '\033[1;33mPress Enter to continue...\033[0m'; read -r _; }
 
 show_exit_screen(){
@@ -29,13 +32,13 @@ select_project(){
   find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
   printf '\033[1;36mEnter project folder path OR ZIP file path: \033[0m'
   read -r PROJECT
-  [ -n "$PROJECT" ] || { echo "[ERROR] No project path entered."; return 1; }
+  [ -n "$PROJECT" ] || { error "No project path entered."; return 1; }
   PROJECT="${PROJECT/#\~/$HOME}"
   if [[ "$PROJECT" != /* ]]; then PROJECT="$PWD/$PROJECT"; fi
 
   if [[ "$PROJECT" == *.zip || "$PROJECT" == *.ZIP ]]; then
-    [ -f "$PROJECT" ] || { echo "[ERROR] ZIP file not found: $PROJECT"; return 1; }
-    command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; return 1; }
+    [ -f "$PROJECT" ] || { error "ZIP file not found: $PROJECT"; return 1; }
+    command -v unzip >/dev/null 2>&1 || { error "unzip is missing. Install with: pkg install unzip"; return 1; }
 
     local zip_file="$PROJECT" base dest entry zip_list zip_error
     base="$(basename "$zip_file")"
@@ -44,22 +47,22 @@ select_project(){
     [ -n "$base" ] || base="ImportedProject"
 
     # Check Android shared-storage access and ZIP integrity BEFORE creating an import folder.
-    mkdir -p "$ROOT/tmp" || { echo "[ERROR] Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
+    mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
     zip_list="$ROOT/tmp/zip-list-$$.txt"
     zip_error="$ROOT/tmp/zip-error-$$.txt"
     if [ ! -r "$zip_file" ]; then
-      echo "[ERROR] ZIP file is not readable by Termux: $zip_file"
+      error "ZIP file is not readable by Termux: $zip_file"
       echo "[FIX] Grant storage permission, then retry: termux-setup-storage"
       return 1
     fi
     if [ ! -s "$zip_file" ]; then
-      echo "[ERROR] ZIP file is empty (0 bytes): $zip_file"
+      error "ZIP file is empty (0 bytes): $zip_file"
       return 1
     fi
     # unzip may write diagnostics to stdout OR stderr depending on its build.
     # Capture both streams so the user sees the original technical failure.
     if ! unzip -tq "$zip_file" >"$zip_error" 2>&1; then
-      echo "[ERROR] ZIP integrity/read test failed: $zip_file"
+      error "ZIP integrity/read test failed: $zip_file"
       echo "========== ZIP TECHNICAL OUTPUT =========="
       if [ -s "$zip_error" ]; then cat "$zip_error"; else echo "[No diagnostic text was emitted by unzip.]"; fi
       echo "========== END ZIP TECHNICAL OUTPUT =========="
@@ -76,7 +79,7 @@ select_project(){
       return 1
     fi
     if ! unzip -Z1 "$zip_file" >"$zip_list" 2>"$zip_error"; then
-      echo "[ERROR] Could not list ZIP contents. No project folder was created."
+      error "Could not list ZIP contents. No project folder was created."
       sed -n '1,3p' "$zip_error"
       rm -f "$zip_list" "$zip_error"
       return 1
@@ -85,7 +88,7 @@ select_project(){
     # Reject path traversal before extraction.
     while IFS= read -r entry; do
       case "$entry" in
-        /*|../*|*/../*|*/..|..|*\\*) echo "[ERROR] Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
+        /*|../*|*/../*|*/..|..|*\\*) error "Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
       esac
     done < "$zip_list"
     rm -f "$zip_list" "$zip_error"
@@ -98,9 +101,9 @@ select_project(){
       dest="$ROOT/projects/$name"
       number=$((number + 1))
     done
-    mkdir -p "$dest" || { echo "[ERROR] Cannot create import folder: $dest"; return 1; }
+    mkdir -p "$dest" || { error "Cannot create import folder: $dest"; return 1; }
     if ! unzip -q "$zip_file" -d "$dest"; then
-      echo "[ERROR] ZIP extraction failed. Removing only this newly created import folder."
+      error "ZIP extraction failed. Removing only this newly created import folder."
       rm -rf "$dest"
       return 1
     fi
@@ -109,7 +112,7 @@ select_project(){
     echo "[INFO] Continuing with the selected build menu..."
     PROJECT="$dest"
   fi
-  [ -d "$PROJECT" ] || { echo "[ERROR] Project directory not found: $PROJECT"; return 1; }
+  [ -d "$PROJECT" ] || { error "Project directory not found: $PROJECT"; return 1; }
   PROJECT="$(cd "$PROJECT" && pwd)"
 }
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
@@ -118,9 +121,9 @@ log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 release_sign_apk(){
   local source_apk="$1" requested_output="$2"
   local keystore="$HOME/.aiab-release.keystore" alias="aiab-release" store_pass="" key_pass="" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
-  command -v apksigner >/dev/null 2>&1 || { echo "[ERROR] apksigner missing. Run Check Build Environment."; return 1; }
-  command -v keytool >/dev/null 2>&1 || { echo "[ERROR] keytool missing. Install OpenJDK 21."; return 1; }
-  [ -s "$source_apk" ] || { echo "[ERROR] APK not found: $source_apk"; return 1; }
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
   if [ -f "$keystore" ]; then
     echo "[SECURITY] Existing private release key: $keystore"
     read -r -p "Key alias [$alias]: " input_alias
@@ -135,10 +138,10 @@ release_sign_apk(){
     read -r -p "Key alias [$alias]: " input_alias
     [ -n "$input_alias" ] && alias="$input_alias"
     read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
-    [ "$(expr length "$store_pass")" -ge 6 ] || { echo "[ERROR] Password must be at least 6 characters."; unset store_pass; return 1; }
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
     key_pass="$store_pass"
     mkdir -p "$(dirname "$keystore")"
-    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { echo "[ERROR] Keystore creation failed."; unset store_pass key_pass; return 1; }
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
     echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
   fi
   mkdir -p "$ROOT/output" "$ROOT/tmp"
@@ -152,7 +155,7 @@ release_sign_apk(){
       echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
     fi
   else
-    echo "[ERROR] Signing, verification, or saving failed. Source APK unchanged."
+    error "Signing, verification, or saving failed. Source APK unchanged."
     rm -f "$temp"; unset store_pass key_pass; return 1
   fi
   rm -f "$temp"; unset store_pass key_pass
