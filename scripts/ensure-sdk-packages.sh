@@ -115,7 +115,7 @@ set -o pipefail
 [ "$LICENSE_STATUS" -eq 0 ] || { error "SDK license acceptance failed (sdkmanager exit $LICENSE_STATUS)."; exit 1; }
 printf '\n\033[1;33m[SDK AUTO-SETUP] Installing packages required by this project:\033[0m\n'
 printf '  • %s\n' "${PACKAGES[@]}"
-bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${PACKAGES[@]}"
+bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" "${PACKAGES[@]}"
 
 # Confirm package installation from SDK manager's resulting directory structure.
 for package_id in "${PACKAGES[@]}"; do
