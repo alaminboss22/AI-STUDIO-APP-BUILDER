@@ -71,3 +71,13 @@ grep -Fq 'git diff --cached --name-only' "$PUBLISH_SCRIPT" || {
   echo "[FAIL] Publisher must check staged files for sensitive material." >&2; exit 1;
 }
 echo "[PASS] GitHub publisher safeguards existing repository and secret files"
+
+# Signing-key creation must not expose passwords in keytool argv.
+SIGN_SCRIPT="$REPO_ROOT/scripts/sign-apk.sh"
+grep -Fq ' -storepass:env AIAB_SIGN_STORE_PASS -keypass:env AIAB_SIGN_KEY_PASS ' "$SIGN_SCRIPT" || {
+  echo "[FAIL] Keytool must receive signing passwords through environment references." >&2; exit 1;
+}
+if grep -Fq ' -storepass "$STORE_PASS" -keypass "$STORE_PASS" ' "$SIGN_SCRIPT"; then
+  echo "[FAIL] Keystore passwords are exposed in keytool process arguments." >&2; exit 1;
+fi
+echo "[PASS] Signing-key creation keeps passwords out of process arguments"
