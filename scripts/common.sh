@@ -79,7 +79,7 @@ select_project(){
   printf '\n\033[1;35m  📦 PROJECT PATH\033[0m\n'
   printf '\033[1;37m  Enter the full path to your project folder or ZIP file.\033[0m\n'
   printf '\033[1;34m  Example: /storage/emulated/0/Download/my-project.zip\033[0m\n'
-  read -r -p $'\033[1;35m  ➜  SOURCE PATH: \033[0m' project_path
+  read -r -p $'\033[1;35m  ➜  ZIP / FOLDER PATH: \033[0m' project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
@@ -120,15 +120,14 @@ select_project(){
     error "ZIP extraction failed. Removing only this newly created import folder."
     rm -rf "$dest"; return 1
   fi
-  printf '\n\\033[1;32m╭────────────── ✅ PROJECT IMPORTED ──────────────╮\\033[0m\\n'
-  printf '\\033[1;32m│ 📄 SOURCE ZIP                                 │\\033[0m\\n'
-  printf '\\033[1;37m│ %s\\033[0m\\n' "$zip_file"
-  printf '\\033[1;32m│ 📁 PROJECT FOLDER                             │\\033[0m\\n'
-  printf '\\033[1;37m│ %s\\033[0m\\n' "$dest"
-  printf '\\033[1;36m├───────────────────────────────────────────────┤\\033[0m\\n'
-  printf '\\033[1;37m│ 🛡️ Original ZIP and previous projects kept.   │\\033[0m\\n'
-  printf '\\033[1;32m╰───────────────────────────────────────────────╯\\033[0m\\n'
-  PROJECT="$dest"; PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
+  printf '\n\033[1;32m╭────────────── ✅ PROJECT IMPORTED ──────────────╮\033[0m\n'
+  printf '\033[1;32m│ 📄 SOURCE ZIP                                 │\033[0m\n'
+  printf '\033[1;37m│ %s\033[0m\n' "$zip_file"
+  printf '\033[1;32m│ 📁 PROJECT FOLDER                             │\033[0m\n'
+  printf '\033[1;37m│ %s\033[0m\n' "$dest"
+  printf '\033[1;36m├───────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;37m│ 🛡️ Original ZIP and previous projects kept.   │\033[0m\n'
+  printf '\033[1;32m╰───────────────────────────────────────────────╯\033[0m\n  PROJECT="$dest"; PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
 }
 # Stream build output unchanged to log files, while highlighting diagnostic lines
 # in the terminal. The original message text is never rewritten.
