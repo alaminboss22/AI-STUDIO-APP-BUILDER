@@ -60,6 +60,8 @@ if ! "$AAPT2_BIN" version >/dev/null 2>&1; then
     pause
     exit 1
   fi
+  echo "[PACKAGE CONFIG] If Termux asks what to do with sources.list, press Enter (default: keep your current file), or type N then Enter."
+  echo "[PACKAGE CONFIG] Choose N/keep current; do not choose Y unless you intentionally want to replace your repository settings."
   pkg update && pkg upgrade -y && pkg reinstall aapt2 -y || {
     echo "[ERROR] Automatic AAPT2 package repair failed. Check network/repository and retry."
     pause
