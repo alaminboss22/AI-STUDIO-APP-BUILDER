@@ -255,8 +255,8 @@ if [ -n "$ANDROID_DIR" ]; then
     exit "$BUILD_STATUS"
   fi
 
-  APK="$(find "$ANDROID_DIR" -type f -path '*/build/outputs/apk/*/*.apk' -name '*release*.apk' -print 2>/dev/null | head -1)"
-  [ -n "$APK" ] && [ -s "$APK" ] || { echo "[ERROR] Gradle finished but no release APK was found."; pause; exit 1; }
+  APK="$(select_gradle_release_artifact apk "$ANDROID_DIR")" || { pause; exit 1; }
+  [ -s "$APK" ] || { echo "[ERROR] Selected release APK is missing or empty: $APK"; pause; exit 1; }
   NAME="$(basename "$PROJECT")"
   publish_apk "$APK" "$ROOT/output/$NAME-release.apk"
   echo "[NOTICE] APK is release-signed. Review app ID, icon, version, permissions and store policies before publishing."
@@ -332,6 +332,10 @@ if [[ ! "$APP_ID" =~ ^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$ ]]; 
 fi
 read -r -p "Version name [1.0.0]: " VERSION_INPUT
 VERSION_NAME="$VERSION_INPUT"; [ -n "$VERSION_NAME" ] || VERSION_NAME="1.0.0"
+if [[ ! "$VERSION_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,49}$ ]]; then
+  echo "[ERROR] Version name must be 1-50 characters using letters, numbers, dot, underscore, plus or hyphen."
+  pause; exit 1
+fi
 read -r -p "Version code [1; increase for every update]: " CODE_INPUT
 VERSION_CODE="$CODE_INPUT"; [ -n "$VERSION_CODE" ] || VERSION_CODE="1"
 if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
@@ -365,7 +369,7 @@ echo "[4/4] Compile, package and sign"
 OUT="$WRAP/build"
 mkdir -p "$OUT/classes" "$OUT/dex"
 aapt2 compile --dir "$WRAP/res" -o "$OUT/res.zip"
-aapt2 link -I "$ANDROID_JAR" --manifest "$WRAP/AndroidManifest.xml" --min-sdk-version 23 --target-sdk-version 35 --version-code "$VERSION_CODE" --version-name "$VERSION_XML" -A "$WRAP/assets" -o "$OUT/app-unsigned.apk" "$OUT/res.zip"
+aapt2 link -I "$ANDROID_JAR" --manifest "$WRAP/AndroidManifest.xml" --min-sdk-version 23 --target-sdk-version 35 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -A "$WRAP/assets" -o "$OUT/app-unsigned.apk" "$OUT/res.zip"
 javac -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$OUT/classes" "$WRAP/src/com/aiab/web/MainActivity.java"
 d8 --lib "$ANDROID_JAR" --min-api 23 --output "$OUT/dex" "$OUT/classes/com/aiab/web/MainActivity.class"
 (cd "$OUT/dex" && zip -q -u "$OUT/app-unsigned.apk" classes.dex)
