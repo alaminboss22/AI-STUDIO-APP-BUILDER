@@ -121,6 +121,64 @@ highlight_build_errors(){
 
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 
+# Collect/create a release keystore BEFORE any APK/AAB build starts.
+# Secrets remain in the current shell environment and are never written to project files.
+prepare_release_signing(){
+  local project_label="${1:-app}" requested_alias="${2:-upload}" default_keystore input_path alias store_pass key_pass safe_name
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  safe_name="$(printf '%s' "$project_label" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9._-')"
+  [ -n "$safe_name" ] || safe_name="app"
+  default_keystore="$ROOT/keys/$safe_name-release.jks"
+  mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
+  echo
+  echo "========== RELEASE SIGNING SETUP (BEFORE BUILD) =========="
+  echo "Enter an existing .jks/.keystore path, or press Enter to use/create AIAB's private key."
+  read -r -p "Keystore path [$default_keystore]: " input_path
+  if [ -n "$input_path" ]; then
+    input_path="${input_path#\"}"; input_path="${input_path%\"}"
+    input_path="${input_path#\'}"; input_path="${input_path%\'}"
+    input_path="${input_path/#\~/$HOME}"
+    case "$input_path" in /storage/emulated/0/*) input_path="$HOME/storage/shared/${input_path#/storage/emulated/0/}" ;; /sdcard/*) input_path="$HOME/storage/shared/${input_path#/sdcard/}" ;; esac
+    KEYSTORE_PATH="$input_path"
+  else
+    KEYSTORE_PATH="$default_keystore"
+  fi
+  alias="$requested_alias"
+  read -r -p "Key alias [$alias]: " input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    read -r -s -p "Create keystore password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
 # Sign an APK with a private release key; never modify the source APK.
 release_sign_apk(){
   local source_apk="$1" requested_output="$2"
