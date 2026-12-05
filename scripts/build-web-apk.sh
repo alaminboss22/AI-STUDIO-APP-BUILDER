@@ -83,8 +83,14 @@ if [ -n "$ANDROID_DIR" ]; then
       pause
       exit 1
     fi
-    echo "[PACKAGE CONFIG] If Termux asks what to do with sources.list, press Enter (default: keep your current file), or type N then Enter."
-  echo "[PACKAGE CONFIG] Choose N/keep current; do not choose Y unless you intentionally want to replace your repository settings."
+printf "\n╔════════════ 📲 YOUR ACTION ════════════╗\n"
+printf "║ 📦 STEP 1: Termux is updating packages.\n"
+printf "║ ⚠️ If a sources.list question appears:\n"
+printf "║ 👀 Keep the DEFAULT/current file option.\n"
+printf "║ ↵ STEP 2: Press ENTER (do not type).\n"
+printf "║ 🛡️ This keeps your current repository file.\n"
+printf "║ ⏳ STEP 3: Wait; do not close Termux.\n"
+printf "╚════════════════════════════════════════╝\n\n"
   pkg update && pkg upgrade -y && pkg reinstall aapt2 -y || {
       echo "[ERROR] Automatic AAPT2 package repair failed. Check network/repository and retry."
       pause
