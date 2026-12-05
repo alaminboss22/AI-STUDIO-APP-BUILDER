@@ -38,7 +38,7 @@ elif [ -s "$SDK/android.jar" ]; then
   printf '\033[1;32m  ✓  Legacy android.jar detected\033[0m\n'
 else
   printf '\033[1;31m  ✗  Android SDK Platform missing\033[0m\n'
-  printf '\033[1;37m  ℹ  Select Build APK to start SDK setup.\033[0m\n'
+  printf '\033[1;37m  ℹ  Select Build APK or Build AAB to start SDK setup.\033[0m\n'
   missing=$((missing + 1))
 fi
 
