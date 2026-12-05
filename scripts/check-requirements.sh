@@ -56,3 +56,4 @@ else
 fi
 printf '\n'
 pause
+[ "$missing" -eq 0 ] || exit 1
