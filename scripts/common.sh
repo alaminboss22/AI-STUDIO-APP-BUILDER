@@ -194,125 +194,61 @@ log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 # Collect/create a release keystore BEFORE any APK/AAB build starts.
 # Keep every existing signing choice; make each prompt explicit for first-time users.
 prepare_release_signing(){
-  local project_label="${1:-app}" requested_alias="${2:-upload}" default_keystore input_path alias store_pass key_pass safe_name custom_path=0 key_choice=""
+  local project_label="${1:-app}" requested_alias="${2:-upload}" safe_name store_pass key_pass answer
   command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
   safe_name="$(printf '%s' "$project_label" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9._-')"
   [ -n "$safe_name" ] || safe_name="app"
-  default_keystore="$ROOT/keys/aiab-release.jks"
-  mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
+  KEYSTORE_PATH="$ROOT/keys/aiab-release.jks"
+  AIAB_SIGNING_ALIAS="$requested_alias"
+  mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder."; return 1; }
 
-  printf '\n\033[1;36m╭──── 🔐 SIGNING GUIDE ────╮\033[0m\n'
-  printf '\033[1;36m│ 1️⃣ OWN KEY: saved .jks    │\033[0m\n'
-  printf '\033[1;36m│ 2️⃣ AIAB KEY: AIAB key     │\033[0m\n'
-  printf '\033[1;36m╰───────────────────────────╯\033[0m\n\n'
-  printf '\033[1;33m╭── 📌 STEP 1 • SELECT KEY ──╮\033[0m\n'
-  printf '\033[1;37m│ 1 = Own key; 2 = AIAB key   │\033[0m\n'
-  printf '\033[1;37m│ ENTER = use previous AIAB  │\033[0m\n'
-  printf '\033[1;33m╰────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m╭── 📂 STEP 2 • KEY FILE ────╮\033[0m\n'
-  printf '\033[1;37m│ Own: paste full .jks path  │\033[0m\n'
-  printf '\033[1;37m│ AIAB: press ENTER           │\033[0m\n'
-  printf '\033[1;33m╰────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m╭── 🏷️ STEP 3 • KEY ALIAS ───╮\033[0m\n'
-  printf '\033[1;37m│ Keep [upload]: press ENTER  │\033[0m\n'
-  printf '\033[1;33m╰────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m╭── 🔒 STEP 4 • STORE PASS ──╮\033[0m\n'
-  printf '\033[1;37m│ Enter saved password        │\033[0m\n'
-  printf '\033[1;37m│ (input is hidden)            │\033[0m\n'
-  printf '\033[1;33m╰────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m╭── 🔑 STEP 5 • KEY PASS ─────╮\033[0m\n'
-  printf '\033[1;37m│ Same as Step 4? press ENTER │\033[0m\n'
-  printf '\033[1;37m│ Otherwise enter key pass    │\033[0m\n'
-  printf '\033[1;33m╰────────────────────────────╯\033[0m\n\n'
-  printf '\033[1;33m📌 STEP 1 • SELECT YOUR KEY\033[0m\n'
-  printf '\033[1;35m➜ Choose [1=Own / 2=AIAB, ENTER=2]: \033[0m'
-  read -r key_choice
-  case "$key_choice" in
-    ""|2) KEYSTORE_PATH="$default_keystore" ;;
-    1)
-      printf '\033[1;33m📂 STEP 2 • ENTER YOUR KEY FILE\033[0m\n'
-      printf '\033[1;33mPaste the complete path ending in .jks:\033[0m\n'
-      printf '\033[1;35m➜ KEY FILE PATH: \033[0m'
-      read -r input_path
-      if [ -z "$input_path" ]; then
-        error "No key path entered. Choose 2 for the AIAB key."
-        return 1
-      fi
-      input_path="${input_path#\"}"; input_path="${input_path%\"}"
-      input_path="${input_path#\'}"; input_path="${input_path%\'}"
-      input_path="${input_path/#\~/$HOME}"
-      case "$input_path" in
-        /storage/emulated/0/*) input_path="$HOME/storage/shared/${input_path#/storage/emulated/0/}" ;;
-        /sdcard/*) input_path="$HOME/storage/shared/${input_path#/sdcard/}" ;;
-      esac
-      KEYSTORE_PATH="$input_path"
-      custom_path=1
-      ;;
-    *.jks)
-      # Backward compatibility: a full .jks path entered at the old choice prompt.
-      KEYSTORE_PATH="$(normalize_user_path "$key_choice")"
-      custom_path=1
-      ;;
-    *)
-      error "Choose 1 (own key) or 2 (AIAB key). No key was changed."
-      return 1
-      ;;
-  esac
-
-  alias="$requested_alias"
-  printf '\033[1;33m🏷️  STEP 3 • CONFIRM KEY ALIAS\033[0m\n'
-  printf '\033[1;37mKeep [upload]? Just press ENTER.\033[0m\n'
-  printf '\033[1;35m➜ KEY ALIAS [%s] (ENTER = keep): \033[0m' "$alias"
-  read -r input_path
-  [ -n "$input_path" ] && alias="$input_path"
-
+  printf '\\n\\033[1;36m🔐 SIGNING SETUP\\033[0m\\n'
+  printf '\\033[1;37mChecking AIAB signing key...\\033[0m\\n'
   if [ -f "$KEYSTORE_PATH" ]; then
-    printf '\033[1;32m✓ Existing key found. It will NOT be overwritten.\033[0m\n'
-    printf '\033[1;33m🔒 STEP 4 • ENTER SAVED PASSWORD\033[0m\n'
-    printf '\033[1;37mType your saved keystore password; input stays hidden.\033[0m\n'
-    read -r -s -p $'\033[1;33mKeystore password (hidden): \033[0m' store_pass; printf '\n'
-    printf '\033[1;33m🔑 STEP 5 • KEY PASSWORD\033[0m\n'
-    printf '\033[1;37mIf it is the same as Step 4, press ENTER.\033[0m\n'
-    read -r -s -p $'\033[1;33mKey password (ENTER = same; hidden): \033[0m' key_pass; printf '\n'
-    [ -n "$key_pass" ] || key_pass="$store_pass"
+    printf '\\033[1;32m✓ AIAB key FOUND\\033[0m\\n'
+    printf '\\033[1;37mKey: %s  |  Alias: %s\\033[0m\\n' "$(basename "$KEYSTORE_PATH")" "$AIAB_SIGNING_ALIAS"
+    read -r -s -p $'\\033[1;33mSaved key password (hidden): \\033[0m' store_pass
+    printf '\\n'
+    key_pass="$store_pass"
     export AIAB_CHECK_STORE="$store_pass"
-    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$AIAB_SIGNING_ALIAS" >/dev/null 2>&1; then
       unset AIAB_CHECK_STORE store_pass key_pass
-      error "Keystore/password/alias check failed. Existing key unchanged."
+      error "Password or key alias verification failed. Existing key was not changed."
       return 1
     fi
     unset AIAB_CHECK_STORE
   else
-    if [ "$custom_path" -eq 1 ]; then
-      error "Own .jks path not found. Restart and choose 2 for AIAB key."
-      return 1
-    fi
-    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
-    printf '\033[1;33m🆕 First use: create and SAVE a new password.\033[0m\n'
+    printf '\\033[1;31m✗ AIAB key NOT FOUND\\033[0m\\n'
+    printf '\\033[1;37mCreate a new AIAB signing key? [Y/n]: \\033[0m'
+    read -r answer
+    case "$answer" in
+      ""|y|Y|yes|YES|Yes) ;;
+      *) error "Signing setup cancelled. No key was created."; return 1 ;;
+    esac
     while :; do
-      read -r -s -p $'\033[1;33mCreate password (6+ chars; hidden): \033[0m' store_pass; printf '\n'
+      read -r -s -p $'\\033[1;33mCreate password (6+ characters, hidden): \\033[0m' store_pass
+      printf '\\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
-      error "Password needs at least 6 characters. Try again."
+      error "Password must be at least 6 characters. Try again."
       unset store_pass
     done
     key_pass="$store_pass"
-    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
     export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
-    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$AIAB_SIGNING_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
       unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
-      error "Keystore creation failed. Existing files were not overwritten."
+      error "Key creation failed. No existing key was overwritten."
       return 1
     fi
     unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
-    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
-    echo "[IMPORTANT] Back up this key and password securely. Never upload them to GitHub."
+    printf '\\033[1;32m✓ New signing key created.\\033[0m\\n'
+    printf '\\033[1;33mSave a secure backup of the key and password.\\033[0m\\n'
   fi
   export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
-  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  export AIAB_SIGNING_ALIAS AIAB_SIGNING_READY=1
   unset store_pass key_pass
-  echo "[SUCCESS] Signing credentials verified. Starting build."
-  echo
+  printf '\\033[1;32m✓ Key verified. Starting build...\\033[0m\\n\\n'
 }
+
 # Sign an APK with a private release key; never modify the source APK.
 release_sign_apk(){
   local source_apk="$1" requested_output="$2"
