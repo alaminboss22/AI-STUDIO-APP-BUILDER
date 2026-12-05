@@ -39,6 +39,30 @@ show_main_header(){
   printf '\033[0;36m  Workspace: %s\033[0m\n' "$workspace"
 }
 
+validate_zip_archive(){
+  local archive="$1" listing="$2" entry part total count
+  [ -f "$archive" ] && [ -r "$archive" ] && [ -s "$archive" ] || { error "ZIP is missing, unreadable, or empty."; return 1; }
+  unzip -tq "$archive" >/dev/null 2>&1 || { error "ZIP integrity test failed."; return 1; }
+  unzip -Z1 "$archive" >"$listing" 2>/dev/null || { error "Cannot read ZIP entry list."; return 1; }
+  count="$(wc -l < "$listing")"
+  [ "$count" -le 50000 ] || { error "ZIP contains too many entries (limit 50000)."; return 1; }
+  while IFS= read -r entry || [ -n "$entry" ]; do
+    case "$entry" in ""|/*|\\*|[A-Za-z]:*|*\\*) error "Unsafe ZIP path rejected: $entry"; return 1 ;; esac
+    entry="\${entry%/}"
+    IFS='/' read -r -a parts <<< "$entry"
+    for part in "\${parts[@]}"; do
+      case "$part" in ..|.) error "Unsafe ZIP path component rejected: $entry"; return 1 ;; esac
+    done
+  done < "$listing"
+  if command -v zipinfo >/dev/null 2>&1 && zipinfo -l "$archive" 2>/dev/null | awk 'substr($1,1,1)=="l"{found=1} END{exit !found}'; then
+    error "ZIP contains symbolic links; extraction blocked."; return 1
+  fi
+  total="$(unzip -l "$archive" 2>/dev/null | awk '/^[[:space:]]*[0-9]+[[:space:]]/{sum+=$1} END{printf "%.0f",sum}')"
+  [ -n "$total" ] || total=0
+  [ "$total" -le 2147483648 ] || { error "ZIP expands beyond 2 GiB safety limit."; return 1; }
+  return 0
+}
+
 select_project(){
   # Workflow card sits directly below the persistent Main Dashboard header.
   # Only presentation is changed here; path parsing/import logic below is retained.
@@ -99,20 +123,9 @@ select_project(){
   zip_list="$ROOT/tmp/zip-list-$$.txt"; zip_error="$ROOT/tmp/zip-error-$$.txt"
   [ -r "$zip_file" ] || { error "ZIP is not readable: $zip_file"; return 1; }
   [ -s "$zip_file" ] || { error "ZIP is empty (0 bytes): $zip_file"; return 1; }
-  if ! unzip -tq "$zip_file" >"$zip_error" 2>&1; then
-    error "ZIP integrity/read test failed."; echo "========== ZIP TECHNICAL OUTPUT =========="
-    cat "$zip_error"; echo "========== END ZIP TECHNICAL OUTPUT =========="
+  if ! validate_zip_archive "$zip_file" "$zip_list"; then
     rm -f "$zip_list" "$zip_error"; return 1
   fi
-  if ! unzip -Z1 "$zip_file" >"$zip_list" 2>"$zip_error"; then
-    error "Could not list ZIP contents. No project folder was created."
-    sed -n '1,3p' "$zip_error"; rm -f "$zip_list" "$zip_error"; return 1
-  fi
-  while IFS= read -r entry; do
-    case "$entry" in
-      /*|../*|*/../*|*/..|..|*\\*) error "Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
-    esac
-  done < "$zip_list"
   rm -f "$zip_list" "$zip_error"
   local name="$base" number=2
   dest="$ROOT/projects/$name"
