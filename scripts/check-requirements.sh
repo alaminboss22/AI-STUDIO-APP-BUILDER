@@ -17,5 +17,6 @@ else
   echo "[MISSING] Android SDK Platform (android.jar)"
   echo "Select Build APK; SDK setup starts automatically if needed."
 fi
-echo "Termux:API Android companion app must also be installed separately for the File Picker."\necho "Direct APK: https://f-droid.org/repo/com.termux.api_1002.apk"\necho "Note: Requirements vary by project and Android build method."
+echo "Termux:API Android companion app must also be installed separately for the File Picker."
+echo "Direct APK: https://f-droid.org/repo/com.termux.api_1002.apk"\necho "Note: Requirements vary by project and Android build method."
 pause
