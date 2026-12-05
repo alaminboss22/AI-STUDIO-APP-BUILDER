@@ -14,7 +14,7 @@
 - Repository: https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER
 
 <p align="center">
-  <img src="assets/branding/AI-Studio-App-Builder-Dashboard.webp" alt="AI Studio App Builder terminal dashboard running in Termux on an Android phone" width="90%">
+  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder terminal dashboard running in Termux on an Android phone" width="90%">
 </p>
 
 ### Quick start
@@ -42,7 +42,9 @@ These screenshots illustrate the permission, project-file path, and main-menu st
 ---
 
 <p align="center">
-  <img src="assets/branding/AI-Studio-App-Builder-Dashboard.webp" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
+  <img src="assets/screenshots/01-storage-permission.jpg" alt="Termux storage permission" width="32%">
+  <img src="assets/screenshots/02-file-path-guide.jpg" alt="Android ZIP file path guide" width="32%">
+  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder main menu" width="32%">
 </p>
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
