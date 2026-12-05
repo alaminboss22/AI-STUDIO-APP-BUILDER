@@ -97,6 +97,7 @@ aiab
 - `[3] Sign APK` — APK সাইন করা
 - `[4] Verify APK Signature` — APK-এর স্বাক্ষর যাচাই
 - `[5] Check Build Environment` — বিল্ড পরিবেশ পরীক্ষা
+- `[6] Create Signing Key` — APK/AAB build-এর আগেই reusable release signing key তৈরি/যাচাই
 - `[0] Exit` — টুল বন্ধ করা
 
 ## প্রজেক্ট থেকে APK তৈরি
@@ -151,6 +152,16 @@ termux-setup-storage
 ```
 
 বিল্ড শেষে APK Install অথবা Downloads-এ Save করার অপশন দেখাবে।
+
+## আলাদা Signing Key তৈরি
+
+Main menu থেকে `[6] Create Signing Key` নির্বাচন করুন। Project build না করেই release keystore তৈরি বা আগে থেকে থাকা keystore যাচাই করতে পারবেন। AIAB-managed reusable key রাখা হয়:
+
+```text
+$HOME/.ai-studio-app-builder/keys/aiab-release.jks
+```
+
+পরবর্তী APK/AAB build-এ এই key default হিসেবে ব্যবহার হবে। নিজের keystore থাকলে path দিয়ে নির্বাচন করুন। Key ও password-এর নিরাপদ backup রাখুন; এগুলো GitHub বা project source-এ commit করবেন না।
 
 ## Build-এর আগে Release Signing Key
 
