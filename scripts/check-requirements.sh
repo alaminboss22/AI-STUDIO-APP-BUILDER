@@ -15,7 +15,7 @@ printf '\033[1;37m  💾 STORAGE AVAILABLE\033[0m\n'
 df -h "$HOME" | tail -1
 printf '\n\033[1;33m╭────────────── BUILD TOOLS ─────────────────╮\033[0m\n'
 missing=0
-for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner zipalign termux-storage-get; do
+for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner zipalign; do
   if command -v "$c" >/dev/null 2>&1; then
     printf '\033[1;32m  ✓  %-20s\033[0m \033[0;37m%s\033[0m\n' "$c" "$(command -v "$c")"
   else
@@ -37,10 +37,10 @@ else
   missing=$((missing + 1))
 fi
 
-printf '\n\033[1;33m╭────────────── ANDROID INTEGRATION ─────────╮\033[0m\n'
-printf '\033[1;37m  📲 Termux:API companion app is required\033[0m\n'
-printf '\033[1;37m     for the Android File Picker feature.\033[0m\n'
-printf '\033[1;36m  🔗 F-Droid APK:\033[0m\n  https://f-droid.org/repo/com.termux.api_1002.apk\n'
+printf '\n\033[1;33m╭────────────── PROJECT ACCESS ──────────────╮\033[0m\n'
+printf '\033[1;37m  ✓  Enter a folder or ZIP path in the builder.\033[0m\n'
+printf '\033[1;37m  ✓  Termux:API / Android File Picker is not required.\033[0m\n'
+printf '\033[1;34m  For Android shared storage, run termux-setup-storage.\033[0m\n'
 printf '\n\033[1;34m  Note: Requirements depend on the project\033[0m\n'
 printf '\033[1;34m  and the selected Android build method.\033[0m\n'
 printf '\n'
