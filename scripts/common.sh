@@ -48,9 +48,9 @@ validate_zip_archive(){
   [ "$count" -le 50000 ] || { error "ZIP contains too many entries (limit 50000)."; return 1; }
   while IFS= read -r entry || [ -n "$entry" ]; do
     case "$entry" in ""|/*|\\*|[A-Za-z]:*|*\\*) error "Unsafe ZIP path rejected: $entry"; return 1 ;; esac
-    entry="\${entry%/}"
+    entry="${entry%/}"
     IFS='/' read -r -a parts <<< "$entry"
-    for part in "\${parts[@]}"; do
+    for part in "${parts[@]}"; do
       case "$part" in ..|.) error "Unsafe ZIP path component rejected: $entry"; return 1 ;; esac
     done
   done < "$listing"
