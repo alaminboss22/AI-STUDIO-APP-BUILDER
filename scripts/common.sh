@@ -64,35 +64,17 @@ validate_zip_archive(){
 }
 
 select_project(){
-  # Workflow card sits directly below the persistent Main Dashboard header.
-  # Only presentation is changed here; path parsing/import logic below is retained.
-  printf '\n\033[1;36m╭──────────────────────────────────────────────╮\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;35m📂 PROJECT IMPORT • SELECT SOURCE\033[0m            \033[1;36m│\033[0m\n'
-  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
-  printf '\033[1;33m│ 📚 PREVIOUSLY IMPORTED PROJECTS\033[0m\n'
-  local project_item
-  local project_count=0
-  if [ -d "$ROOT/projects" ]; then
-    while IFS= read -r project_item; do
-      [ -n "$project_item" ] || continue
-      printf '\033[1;37m│  • %s\033[0m\n' "$project_item"
-      project_count=$((project_count + 1))
-    done < <(find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort)
-  fi
-  [ "$project_count" -gt 0 ] || printf '\033[1;37m│  (No imported projects yet)\033[0m\n'
-  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
-  printf '\033[1;33m│ 📌 PROJECT SOURCE\033[0m\n'
-  printf '\033[1;37m│ Enter a project folder path or ZIP archive.\033[0m\n'
-  printf '\033[1;32m│ 🏠 Termux Home\033[0m\n'
-  printf '\033[1;37m│ %s\033[0m\n' "$HOME"
-  printf '\033[1;32m│ 📁 Folder example\033[0m\n'
-  printf '\033[1;37m│ /storage/emulated/0/Download/my-project\033[0m\n'
-  printf '\033[1;32m│ 🗜️ ZIP example\033[0m\n'
+  # One clear project-path card; remove the duplicate PROJECT SOURCE panel.
+  printf '\n\033[1;36m╭────────────────── 📦 PROJECT PATH ──────────────────╮\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;37mChoose the ZIP file or project folder to build.\033[0m\033[1;36m│\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;33m│ 📄 PROJECT SOURCE (ZIP)\033[0m\n'
   printf '\033[1;37m│ /storage/emulated/0/Download/my-project.zip\033[0m\n'
-  printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
-  printf '\033[1;34m│ ℹ Android paths map to Termux shared storage.\033[0m\n'
-  printf '\033[1;34m│ ✓ Existing projects and ZIPs are preserved.\033[0m\n'
-  printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n\n'
+  printf '\033[1;33m│ 📁 PROJECT FOLDER (already extracted)\033[0m\n'
+  printf '\033[1;37m│ /storage/emulated/0/Download/my-project\033[0m\n'
+  printf '\033[1;36m├──────────────────────────────────────────────────────┤\033[0m\n'
+  printf '\033[1;32m│ ✓ Existing projects and original ZIPs are preserved.\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────────────────────────╯\033[0m\n\n'
   local project_path
   printf '\n\033[1;35m  📦 PROJECT PATH\033[0m\n'
   printf '\033[1;37m  Enter the full path to your project folder or ZIP file.\033[0m\n'
@@ -179,13 +161,15 @@ prepare_release_signing(){
   default_keystore="$ROOT/keys/aiab-release.jks"
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
   printf '\n\033[1;36m╭────────────── 🔐 SIGNING SETUP ──────────────╮\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;37m🔑 Own Key: enter its full file path\033[0m      \033[1;36m│\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;32m↵ ENTER: use/create AIAB default key\033[0m       \033[1;36m│\033[0m\n'
+  printf '\033[1;36m│ [1] 🔑 Use my own signing key                │\033[0m\n'
+  printf '\033[1;36m│     Enter the full path to your .jks file    │\033[0m\n'
+  printf '\033[1;36m│ [2] 🛡️ Use AIAB default signing key            │\033[0m\n'
+  printf '\033[1;36m│     Press ENTER to select the default        │\033[0m\n'
   printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
-  printf '\033[1;33m  📍 DEFAULT SIGNING KEY\033[0m\n'
+  printf '\033[1;33m  📍 DEFAULT SIGNING KEY LOCATION\033[0m\n'
   printf '\033[1;37m  %s\033[0m\n' "$default_keystore"
-  printf '\033[1;34m  💡 First-time user? Just press ENTER.\033[0m\n\n'
-  printf '\033[1;35m  ➜ EXISTING KEY FILE PATH (Enter = default): \033[0m'
+  printf '\033[1;34m  💡 FIRST-TIME USER? Just press ENTER.\033[0m\n\n'
+  printf '\033[1;35m  ➜ OWN KEY FILE PATH (Enter = AIAB default): \033[0m'
   read -r input_path
   if [ -n "$input_path" ]; then
     input_path="${input_path#\"}"; input_path="${input_path%\"}"
