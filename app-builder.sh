@@ -8,27 +8,24 @@ while true; do
   clear 2>/dev/null || true
   ram="$(get_ram_mb)"
   mode="$(ram_mode "$ram")"
-  C_RESET='\033[0m'
-  C_BORDER='\033[1;36m'
-  C_TITLE='\033[1;35m'
-  C_INFO='\033[1;32m'
-  C_PATH='\033[0;36m'
-  C_MENU='\033[0;37m'
-  C_EXIT='\033[1;31m'
-  show_main_header "$ram" "$mode" "$ROOT"
-  printf "\n%b\n" "${C_BORDER}┌──────────────────────────────────────────┐${C_RESET}"
-  printf "%b\n" "${C_TITLE}│             MAIN MENU                   │${C_RESET}"
-  printf "%b\n" "${C_BORDER}├──────────────────────────────────────────┤${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_INFO}🚀  [1]${C_RESET}  ${C_MENU}Build Release APK${C_RESET}             ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_INFO}📦  [2]${C_RESET}  ${C_MENU}Build AAB${C_RESET}                     ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_TITLE}🛡️  [3]${C_RESET}  ${C_MENU}Sign APK${C_RESET}                       ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_INFO}🔍  [4]${C_RESET}  ${C_MENU}Verify APK Signature${C_RESET}            ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_INFO}⚙️  [5]${C_RESET}  ${C_MENU}Check Build Environment${C_RESET}        ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_PATH}🔐  [6]${C_RESET}  ${C_MENU}Create Signing Key${C_RESET}              ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}│${C_RESET}  ${C_EXIT}🚪  [0]${C_RESET}  ${C_MENU}Exit${C_RESET}                            ${C_BORDER}│${C_RESET}"
-  printf "%b\n" "${C_BORDER}└──────────────────────────────────────────┘${C_RESET}"
-  printf "\n"
-  printf '\033[1;35mSelect an option: \033[0m'
+  printf '\n'
+  printf '################################\n'
+  printf '# AI STUDIO APP BUILDER        #\n'
+  printf '################################\n'
+  printf '# Created by Al Amin           #\n'
+  printf '# RAM: %-5s MB | %-11s #\n' "$ram" "$mode"
+  printf '# Workspace:                  #\n'
+  printf '# %s\n' "$ROOT"
+  printf '################################\n'
+  printf '\n'
+  printf '  1 > Build Release APK\n'
+  printf '  2 > Build AAB\n'
+  printf '  3 > Sign APK\n'
+  printf '  4 > Verify APK Signature\n'
+  printf '  5 > Check Build Environment\n'
+  printf '  6 > Create Signing Key\n'
+  printf '  0 > Exit\n'
+  printf '\n  COMMAND: '
   read -r choice
   case "$choice" in
     1) "$SCRIPT_DIR/scripts/build-web-apk.sh" ;;
