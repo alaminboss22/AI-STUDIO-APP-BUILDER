@@ -33,6 +33,8 @@ while true; do
   printf '\033[1;36m================================================\033[0m\n'
   printf '\n\033[1;37mSelect option: \033[0m'
   read -r choice
+  # Normalize terminal input (spaces, tabs, CR) before dispatching menu actions.
+  choice="$(printf '%s' "$choice" | tr -d '[:space:]')"
   launch_dashboard_action() {
     local number="$1" title="$2" icon="$3" script="$4"
     local ram_now mode_now device_now kernel_now shell_now action_status
@@ -70,7 +72,7 @@ while true; do
     4|04) launch_dashboard_action 4 "VERIFY APK SIGNATURE" "🛡️" "verify-apk-signature.sh" ;;
     5|05) launch_dashboard_action 5 "BUILD ENVIRONMENT" "🧰" "check-requirements.sh" ;;
     6|06) launch_dashboard_action 6 "RELEASE SIGNING KEY" "🔑" "create-signing-key.sh" ;;
-    0|00) show_exit_screen; exit 0 ;;
+    0|00) show_exit_screen; printf '\033[1;32m[EXIT] AI Studio App Builder closed.\033[0m\n'; exit 0 ;;
     *) echo "Invalid option."; pause ;;
   esac
 done
