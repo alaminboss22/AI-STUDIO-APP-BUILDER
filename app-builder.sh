@@ -15,13 +15,7 @@ while true; do
   C_PATH='\033[0;36m'
   C_MENU='\033[0;37m'
   C_EXIT='\033[1;31m'
-  printf "\n%b\n" "${C_BORDER}┌──────────────────────────────────────────┐${C_RESET}"
-  printf "%b\n" "${C_TITLE}│          AI STUDIO APP BUILDER          │${C_RESET}"
-  printf "%b\n" "${C_BORDER}└──────────────────────────────────────────┘${C_RESET}"
-  printf "\n"
-  printf "%b\n" "${C_INFO}  Created by Al Amin${C_RESET}"
-  printf "%b\n" "${C_INFO}  RAM: ${ram} MB  •  Mode: ${mode}${C_RESET}"
-  printf "%b\n" "  Workspace: ${C_PATH}${ROOT}${C_RESET}"
+  show_main_header "$ram" "$mode" "$ROOT"
   printf "\n%b\n" "${C_BORDER}┌──────────────────────────────────────────┐${C_RESET}"
   printf "%b\n" "${C_TITLE}│             MAIN MENU                   │${C_RESET}"
   printf "%b\n" "${C_BORDER}├──────────────────────────────────────────┤${C_RESET}"
