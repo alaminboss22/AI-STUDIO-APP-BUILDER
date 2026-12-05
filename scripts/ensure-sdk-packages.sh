@@ -120,10 +120,10 @@ bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${PACKAGES[@]}"
 # Confirm package installation from SDK manager's resulting directory structure.
 for package_id in "${PACKAGES[@]}"; do
   case "$package_id" in
-    build-tools\\;*) installed="$SDK_ROOT/build-tools/${package_id#build-tools;}" ;;
-    platforms\\;*) installed="$SDK_ROOT/platforms/${package_id#platforms;}" ;;
+    build-tools\;*) installed="$SDK_ROOT/build-tools/${package_id#build-tools;}" ;;
+    platforms\;*) installed="$SDK_ROOT/platforms/${package_id#platforms;}" ;;
     platform-tools) installed="$SDK_ROOT/platform-tools" ;;
-    cmdline-tools\\;*) installed="$SDK_ROOT/cmdline-tools/${package_id#cmdline-tools;}" ;;
+    cmdline-tools\;*) installed="$SDK_ROOT/cmdline-tools/${package_id#cmdline-tools;}" ;;
   esac
   [ -d "$installed" ] || {
     error "sdkmanager returned but package directory is missing: $installed"
