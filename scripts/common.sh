@@ -32,8 +32,10 @@ select_project(){
   find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
   echo
   echo "Enter the full path to an existing project folder or project ZIP."
-  echo "Example folder: $HOME/storage/downloads/my-project"
-  echo "Example ZIP:    $HOME/storage/downloads/my-project.zip"
+  echo "Termux home:   $HOME"
+  echo "Example folder: /storage/emulated/0/Download/my-project"
+  echo "Example ZIP:    /storage/emulated/0/Download/my-project.zip"
+  echo "[INFO] Android storage paths are automatically mapped to Termux shared storage."
   local project_path
   read -r -p "Project path: " project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
@@ -44,6 +46,8 @@ select_project(){
   case "$project_path" in
     "~/"*) project_path="$HOME/${project_path#~/}" ;;
     "\$HOME/"*) project_path="$HOME/${project_path#\$HOME/}" ;;
+    "/storage/emulated/0/"*) project_path="$HOME/storage/shared/${project_path#/storage/emulated/0/}" ;;
+    "/sdcard/"*) project_path="$HOME/storage/shared/${project_path#/sdcard/}" ;;
   esac
   [ -e "$project_path" ] || { error "Path does not exist: $project_path"; return 1; }
   if [ -d "$project_path" ]; then
