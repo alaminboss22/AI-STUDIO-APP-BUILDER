@@ -124,7 +124,7 @@ log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 # Collect/create a release keystore BEFORE any APK/AAB build starts.
 # Secrets remain in the current shell environment and are never written to project files.
 prepare_release_signing(){
-  local project_label="${1:-app}" requested_alias="${2:-upload}" default_keystore input_path alias store_pass key_pass safe_name
+  local project_label="${1:-app}" requested_alias="${2:-upload}" default_keystore input_path alias store_pass key_pass safe_name custom_path=0
   command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
   safe_name="$(printf '%s' "$project_label" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9._-')"
   [ -n "$safe_name" ] || safe_name="app"
@@ -140,6 +140,7 @@ prepare_release_signing(){
     input_path="${input_path/#\~/$HOME}"
     case "$input_path" in /storage/emulated/0/*) input_path="$HOME/storage/shared/${input_path#/storage/emulated/0/}" ;; /sdcard/*) input_path="$HOME/storage/shared/${input_path#/sdcard/}" ;; esac
     KEYSTORE_PATH="$input_path"
+    custom_path=1
   else
     KEYSTORE_PATH="$default_keystore"
   fi
@@ -159,6 +160,10 @@ prepare_release_signing(){
     fi
     unset AIAB_CHECK_STORE
   else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Enter an existing key path, or press Enter to create/use AIAB-managed key."
+      return 1
+    fi
     [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
     read -r -s -p "Create keystore password (minimum 6 characters): " store_pass; printf '\n'
     [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
