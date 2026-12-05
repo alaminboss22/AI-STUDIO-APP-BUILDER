@@ -64,19 +64,17 @@ validate_zip_archive(){
 }
 
 select_project(){
-  # One clear project-path card; remove the duplicate PROJECT SOURCE panel.
-  printf '\n\033[1;36m╭────────────────── 📦 PROJECT PATH ──────────────────╮\033[0m\n'
-  printf '\033[1;36m│\033[0m \033[1;37mChoose the ZIP file or project folder to build.\033[0m\033[1;36m│\033[0m\n'
-  printf '\033[1;36m├──────────────────────────────────────────────────────┤\033[0m\n'
-  printf '\033[1;33m│ 📄 PROJECT SOURCE (ZIP)\033[0m\n'
-  printf '\033[1;37m│ /storage/emulated/0/Download/my-project.zip\033[0m\n'
-  printf '\033[1;33m│ 📁 PROJECT FOLDER (already extracted)\033[0m\n'
-  printf '\033[1;37m│ /storage/emulated/0/Download/my-project\033[0m\n'
-  printf '\033[1;36m├──────────────────────────────────────────────────────┤\033[0m\n'
-  printf '\033[1;32m│ ✓ Existing projects and original ZIPs are preserved.\033[0m\n'
-  printf '\033[1;36m╰──────────────────────────────────────────────────────╯\033[0m\n\n'
+  PROJECT_SELECTION_BACK=0
+  printf '\n\033[1;37mChoose Path: ZIP file / Folder\033[0m\n'
+  printf '\033[1;37mExample: /storage/emulated/0/Download/my-project\033[0m\n\n'
+  printf '\033[1;33m[0] Back to Dashboard\033[0m\n'
+  printf '\033[1;36m================================================\033[0m\n\n'
   local project_path
-  read -r -p $'\033[1;35m  ➜  ZIP / FOLDER PATH: \033[0m' project_path
+  read -r -p $'\033[1;35m➜ ZIP / FOLDER PATH: \033[0m' project_path
+  if [ "$project_path" = "0" ]; then
+    PROJECT_SELECTION_BACK=1
+    return 2
+  fi
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
