@@ -2,7 +2,7 @@
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
-printf '\033[1;37m                 SIGN APK\033[0m\n'
+printf '\033[1;37m         SIGN APK\033[0m\n'
 printf '\033[1;36m================================================\033[0m\n\n'
 printf '\033[1;37mChoose Path: APK file\033[0m\n'
 printf '\033[1;37mExample: /storage/emulated/0/Download/my-app.apk\033[0m\n\n'
