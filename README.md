@@ -23,7 +23,14 @@ Folder path দিলে Builder সেটি সরাসরি ব্যবহ
 
 ## Android Storage Permission ও Troubleshooting
 
-প্রথমবার shared storage ব্যবহার করার আগে চালান:
+**প্রথমে Android permission ঠিক করুন:**
+
+1. ফোনের **Settings → Apps → Termux** খুলুন।
+2. **Permissions** অথবা **Special app access**-এ যান।
+3. **All files access / Manage all files** অপশন থাকলে Termux-এর জন্য **Allow** করুন। Android-এর সংস্করণ অনুযায়ী এই অপশন/নাম ভিন্ন হতে পারে।
+4. Termux সম্পূর্ণ বন্ধ করে আবার চালু করুন।
+
+এরপর Termux-এ shared storage permission setup করুন:
 
 ```bash
 termux-setup-storage
