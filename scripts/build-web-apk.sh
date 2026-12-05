@@ -265,7 +265,7 @@ if [ -z "$WEB_DIR" ]; then
 fi
 
 echo "[DETECTED] Web project: $WEB_DIR"
-prepare_release_signing "$(basename "$PROJECT")" "aiab-release" || { pause; exit 1; }
+prepare_release_signing "$(basename "$PROJECT")" "upload" || { pause; exit 1; }
 for c in node npm aapt2 javac d8 apksigner; do command -v "$c" >/dev/null || { echo "[ERROR] Missing required command: $c"; pause; exit 1; }; done
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 ANDROID_JAR="$SDK/android.jar"
