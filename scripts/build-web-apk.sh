@@ -181,7 +181,7 @@ printf "╚═══════════════════════
 
   # Install Gradle-reported SDK packages/licenses with the shared, checksum-verified
   # setup routine. Then retry once; preserve the original failure if setup fails.
-  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing" "$BUILD_LOG"; then
+  if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|license[^\n]*(not accepted|not been accepted|agreement)|not accepted[^\n]*license|Failed to install the following Android SDK packages|SDK packages.*missing|Android SDK[^\n]*(license|package)" "$BUILD_LOG"; then
     mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$BUILD_LOG" | sort -u)
     if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
       echo "[SDK AUTO-FIX] Gradle reported an SDK license/package issue, but package IDs could not be extracted."
