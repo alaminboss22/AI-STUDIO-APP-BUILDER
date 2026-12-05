@@ -28,6 +28,9 @@ fi
 
 command -v jarsigner >/dev/null 2>&1 || { echo "[ERROR] jarsigner is missing. Install OpenJDK 21."; pause; exit 1; }
 echo "[INFO] Android Gradle project: $PROJECT"
+GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "$PROJECT"/app/build.gradle "$PROJECT"/app/build.gradle.kts 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+[ -n "$GRADLE_ALIAS" ] || GRADLE_ALIAS="upload"
+prepare_release_signing "$(basename "$PROJECT")" "$GRADLE_ALIAS" || { pause; exit 1; }
 echo "[INFO] Build the release bundle; if unsigned, AIAB will sign it with your private release key."
 export GRADLE_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -Dorg.gradle.workers.max=1 -Dorg.gradle.parallel=false"
 AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
@@ -45,7 +48,23 @@ bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleReleas
 AAB="$(find "$PROJECT" -type f -path '*/build/outputs/bundle/release/*.aab' -print 2>/dev/null | head -1)"
 [ -s "$AAB" ] || { echo "[ERROR] Gradle finished, but release AAB was not found."; pause; exit 1; }
 
-# Keep a valid Gradle-signed bundle; sign unsigned bundles using the AIAB release key.
+# Keep a valid Gradle-signed bundle; sign unsigned bundles using the key collected before build.
+VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
+if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
+  echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
+else
+  export AIAB_AAB_STORE_PASS="$STORE_PASSWORD" AIAB_AAB_KEY_PASS="$KEY_PASSWORD"
+  SIGNED_AAB="$ROOT/tmp/aiab-release-$$.aab"
+  mkdir -p "$ROOT/tmp"
+  if jarsigner -keystore "$KEYSTORE_PATH" -storepass:env AIAB_AAB_STORE_PASS -keypass:env AIAB_AAB_KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$SIGNED_AAB" "$AAB" "$AIAB_SIGNING_ALIAS" && jarsigner -verify "$SIGNED_AAB" >/dev/null 2>&1; then
+    AAB="$SIGNED_AAB"
+    echo "[SUCCESS] AAB signed and verified with the preselected release key."
+  else
+    echo "[ERROR] AAB signing/verification failed."
+    rm -f "$SIGNED_AAB"; unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS; pause; exit 1
+  fi
+  unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS
+fi
 VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
 if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
   echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
