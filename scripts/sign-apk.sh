@@ -2,10 +2,16 @@
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
-printf '\033[1;35m========== SIGN APK ==========\033[0m\n'
+printf '\033[1;37m                 SIGN APK\033[0m\n'
+printf '\033[1;36m================================================\033[0m\n\n'
+printf '\033[1;37mChoose Path: APK file\033[0m\n'
+printf '\033[1;37mExample: /storage/emulated/0/Download/my-app.apk\033[0m\n\n'
+printf '\033[1;33m[0] Back to Dashboard\033[0m\n'
+printf '\033[1;36m================================================\033[0m\n\n'
 command -v apksigner >/dev/null 2>&1 || { echo "[ERROR] apksigner is missing. Run Check Build Environment."; pause; exit 1; }
 command -v keytool >/dev/null 2>&1 || { echo "[ERROR] keytool is missing. Install OpenJDK."; pause; exit 1; }
-read -r -p "APK file path: " APK
+read -r -p $'\\033[1;35m➜ APK FILE PATH: \\033[0m' APK
+[ "$APK" = "0" ] && exit 0
 APK="${APK/#\~/$HOME}"
 [ -s "$APK" ] || { echo "[ERROR] APK file not found: $APK"; pause; exit 1; }
 read -r -p "Keystore path (leave blank to create/use default release key): " KEYSTORE
