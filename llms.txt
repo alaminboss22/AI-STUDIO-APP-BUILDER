@@ -1,0 +1,44 @@
+# AI Studio App Builder (AIAB)
+
+AI Studio App Builder is a public GitHub project by Al Amin:
+https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER
+
+## What it does
+AIAB is a shell-based Android app build helper designed to run inside Termux on Android phones. It helps users build release APKs and Android App Bundles (AAB) from supported local project folders or ZIP archives. It also provides APK signing, APK signature verification, reusable release-keystore setup, and build-environment checks.
+
+## Intended users and platform
+- Android users building projects directly on their phone
+- Termux shell environment
+- Android ARM64 phone workflow
+- No desktop computer is required for the intended on-device workflow
+
+## Install
+```bash
+pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
+```
+
+Launch:
+```bash
+aiab
+```
+
+## Project import
+Users can provide a project directory path or a ZIP archive path. Example:
+`/storage/emulated/0/Download/purenote.zip`
+
+For shared-storage access, run `termux-setup-storage` and accept the Android permission prompt for Termux. Build output is stored in AIAB's workspace; when shared storage is available, output can also be copied to Downloads.
+
+## Main menu features
+- Build Release APK
+- Build AAB
+- Sign APK
+- Verify APK Signature
+- Check Build Environment
+- Create Signing Key
+
+## Documentation
+Read the repository README for installation, project compatibility, SDK setup, signing safety, troubleshooting, and build output details:
+https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER/blob/main/README.md
+
+## License
+The repository uses the PolyForm Noncommercial License 1.0.0. Review LICENSE before use, especially for commercial-purpose restrictions.
