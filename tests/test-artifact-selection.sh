@@ -31,3 +31,14 @@ if select_gradle_release_artifact apk "$TMP/empty" >/dev/null 2>&1; then
   echo "[FAIL] Missing artifact was accepted." >&2; exit 1
 fi
 echo "[PASS] Missing artifact rejected"
+
+# Path prompts accept documented Android paths and quoted filenames.
+mapped="$(normalize_user_path '/storage/emulated/0/Download/My App.apk')"
+[[ "$mapped" == "$HOME/storage/shared/Download/My App.apk" ]] || {
+  echo "[FAIL] Android storage path mapping: $mapped" >&2; exit 1;
+}
+quoted="$(normalize_user_path '"$HOME/storage/shared/Download/My App.apk"')"
+[[ "$quoted" == "$HOME/storage/shared/Download/My App.apk" ]] || {
+  echo "[FAIL] Quoted path normalization: $quoted" >&2; exit 1;
+}
+echo "[PASS] Android and quoted path normalization"
