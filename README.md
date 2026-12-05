@@ -207,6 +207,18 @@ $HOME/android-sdk/platforms/android-35/android.jar
 
 Native Android Build-এর জন্য Android SDK, Java এবং Gradle Wrapper সঠিকভাবে Setup থাকতে হবে।
 
+### Gradle SDK Package / License Auto-Fix
+
+Native Android Project Build করার সময় Gradle যদি কোনো SDK Package Missing অথবা License Not Accepted Error দেয়, AIAB এখন স্বয়ংক্রিয়ভাবে:
+
+1. Gradle Log থেকে প্রয়োজনীয় SDK Package ID পড়বে।
+2. Official Google Android Command-line Tools না থাকলে Download করবে এবং SHA-256 Checksum যাচাই করবে।
+3. SDK License Agreement-গুলো sdkmanager দিয়ে Accept করবে।
+4. Gradle-এর চাওয়া Build Tools / Platform Package Install করবে।
+5. একই APK/AAB Build একবার Retry করবে।
+
+**User-কে আলাদা করে sdkmanager Command চালাতে হবে না।** এই Auto-Fix-এর জন্য Internet এবং প্রায় 700 MB বা তার বেশি খালি Storage দরকার হতে পারে, যদি Command-line Tools আগে Install না থাকে। Setup ব্যর্থ হলে সম্পূর্ণ Build Log-এ কারণ দেখাবে; Existing Project, ZIP এবং Signing Key মুছে ফেলা হবে না।
+
 ## Termux AAPT2 Compatibility
 
 Native Android APK/AAB Build-এ Maven-এর Linux AAPT2 Binary Termux/Android ARM64-এ চলতে নাও পারে। AIAB Gradle-কে Termux-এর Native `aapt2` ব্যবহার করতে Override করে। Installer এটি Install/Check করে; না থাকলে চালান:
