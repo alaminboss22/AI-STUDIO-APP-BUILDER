@@ -21,6 +21,8 @@ AIAB এই Android path-কে Termux shared-storage path-এ map করে। 
 
 Folder path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল copy, move বা delete করবে না। ZIP path দিলে ZIP যাচাই করে AIAB workspace-এর নতুন numbered folder-এ extract করবে; original ZIP ও আগের project folder থাকবে।
 
+**Build safety:** A direct project folder is used in place, and Gradle/npm may create or update build files inside it. Back up the project first, or import a ZIP to build from an AIAB workspace copy. AIAB does not automatically delete your original ZIP or existing project folders.
+
 ## Android Storage Permission ও Troubleshooting
 
 **প্রথমে Android permission ঠিক করুন:**
