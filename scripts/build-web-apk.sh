@@ -49,7 +49,15 @@ fi
 
 if [ -n "$ANDROID_DIR" ]; then
   echo "[DETECTED] Native Android Gradle project: $ANDROID_DIR"
-  GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "$ANDROID_DIR"/app/build.gradle "$ANDROID_DIR"/app/build.gradle.kts 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+  # Read only Gradle files that actually exist; projects may use Groovy OR Kotlin DSL.
+  GRADLE_FILES=()
+  for gradle_file in "$ANDROID_DIR/app/build.gradle" "$ANDROID_DIR/app/build.gradle.kts"; do
+    [ -f "$gradle_file" ] && GRADLE_FILES+=("$gradle_file")
+  done
+  GRADLE_ALIAS=""
+  if [ "${#GRADLE_FILES[@]}" -gt 0 ]; then
+    GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "${GRADLE_FILES[@]}" 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1 || true)"
+  fi
   [ -n "$GRADLE_ALIAS" ] || GRADLE_ALIAS="upload"
   prepare_release_signing "$(basename "$PROJECT")" "$GRADLE_ALIAS" || { pause; exit 1; }
   command -v java >/dev/null || { echo "[ERROR] Java is missing. Install OpenJDK 21."; pause; exit 1; }
