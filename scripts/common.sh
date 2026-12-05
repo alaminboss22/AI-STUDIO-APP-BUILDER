@@ -182,11 +182,13 @@ prepare_release_signing(){
 # Sign an APK with a private release key; never modify the source APK.
 release_sign_apk(){
   local source_apk="$1" requested_output="$2"
-  local keystore="$HOME/.aiab-release.keystore" alias="aiab-release" store_pass="" key_pass="" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
   command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
   command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
   [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
-  if [ -f "$keystore" ]; then
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
     echo "[SECURITY] Existing private release key: $keystore"
     read -r -p "Key alias [$alias]: " input_alias
     [ -n "$input_alias" ] && alias="$input_alias"
