@@ -235,11 +235,18 @@ prepare_release_signing(){
       ""|y|Y|yes|YES|Yes) ;;
       *) error "Signing setup cancelled. No key was created."; return 1 ;;
     esac
-    printf '\n\033[1;36m🔐 STEP 3/3: Create a password (at least 6 characters).\033[0m\n'
-    printf '\033[1;37mPassword input is hidden; type it and press ENTER.\033[0m\n'
-    printf '\033[1;37mThen enter the same password again if asked.\033[0m\n'
+    printf '\\n\\033[1;36m🔐 STEP 3/3: CREATE SIGNING PASSWORD\\033[0m\\n'
+    printf '\\033[1;37m🔑 Create a password with at least 6 characters.\\033[0m\\n'
+    printf '\\033[1;37m👀 Password will NOT appear while you type.\\033[0m\\n'
+    printf '\\033[1;32m✍️ STEP 1: Type your new password.\\033[0m\\n'
+    printf '\\033[1;32m↵ STEP 2: Press ENTER (↵) to submit it.\\033[0m\\n'
+    printf '\\033[1;37m🔁 If asked, type the SAME password again.\\033[0m\\n'
+    printf '\\033[1;32m↵ Press ENTER (↵) again if prompted.\\033[0m\\n'
+    printf '\\033[1;36m⏳ Please wait while AIAB creates your signing key.\\033[0m\\n'
+    printf '\\033[1;33m🛡️ Keep your password and key safe for future app updates.\\033[0m\\n'
+    printf '\\n'
     while :; do
-      printf 'New signing-key password (hidden): '
+      printf '\\033[1;36m🔐 Password (hidden) — type, then press ENTER (↵): \\033[0m'
       IFS= read -r -s store_pass
       printf '\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
