@@ -9,6 +9,9 @@ if ! command -v pkg >/dev/null 2>&1; then
 fi
 
 printf '\033[1;36m[SETUP] Updating Termux package lists...\033[0m\n'
+printf "\\033[1;33m⚠️ If Termux asks about sources.list, keep the DEFAULT/current file.\\033[0m\\n"
+printf "\\033[1;32m↵ Press ENTER without typing to accept the default choice.\\033[0m\\n"
+printf "\\033[1;36m⏳ Wait for package-list update to finish; keep Termux open.\\033[0m\\n"
 pkg update -y
 
 REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget aapt2 apksigner d8)
