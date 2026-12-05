@@ -42,6 +42,24 @@ else
   missing=$((missing + 1))
 fi
 
+printf "\\n\\033[1;33m╭──────────── SDK PACKAGE READINESS ────────╮\\033[0m\\n"
+SDK_MANAGER_FOUND=0
+if command -v sdkmanager >/dev/null 2>&1 || [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then SDK_MANAGER_FOUND=1; fi
+if [ "$SDK_MANAGER_FOUND" -eq 1 ]; then
+  printf "\\033[1;32m  ✓  sdkmanager available\\033[0m\\n"
+else
+  printf "\\033[1;33m  !  sdkmanager not installed yet\\033[0m\\n"
+  printf "\\033[1;37m  AIAB can download official tools automatically\\033[0m\\n"
+  printf "\\033[1;37m  if Gradle reports missing SDK packages/licenses.\\033[0m\\n"
+fi
+for sdk_package in "build-tools/36.0.0" "platforms/android-36.1"; do
+  if [ -d "$SDK/$sdk_package" ]; then
+    printf "\\033[1;32m  ✓  Installed: %s\\033[0m\\n" "$sdk_package"
+  else
+    printf "\\033[1;33m  !  Project SDK package pending: %s\\033[0m\\n" "$sdk_package"
+    printf "\\033[1;37m     Gradle will trigger automatic install/license setup.\\033[0m\\n"
+  fi
+done
 printf '\n\033[1;33m╭────────────── PROJECT ACCESS ──────────────╮\033[0m\n'
 printf '\033[1;37m  ✓  Enter a folder or ZIP path in the builder.\033[0m\n'
 printf '\033[1;37m  ✓  Termux:API / Android File Picker is not required.\033[0m\n'
