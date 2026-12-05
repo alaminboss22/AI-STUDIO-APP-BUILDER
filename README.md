@@ -16,19 +16,32 @@
 
 ---
 
-## About
+## Quick Install
 
-AI Studio App Builder (AIAB) is a command-line tool for building supported Android and Web projects in Termux.
+**Copy and run in Termux:**
 
-### Features
-- Build Release APKs from supported Android Gradle and Web projects
-- Build AAB files from Android Gradle projects
-- Import project folders or ZIP files
-- Create and reuse a Release Keystore
-- Sign APKs and verify APK signatures
-- Check the build environment and SDK setup
+```bash
+pkg update -y && pkg install -y git
+git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
+cd "$HOME/AI-STUDIO-APP-BUILDER"
+bash install.sh
+```
 
-> Projects must be build-ready. A plain HTML file or random ZIP cannot automatically become an APK.
+Launch AIAB anytime:
+
+```bash
+aiab
+```
+
+---
+
+## About AIAB
+
+AI Studio App Builder (AIAB) is a Termux command-line tool for building supported Android and Web projects.
+
+**Features:** Release APK/AAB builds, project folder/ZIP import, reusable signing key, APK signing and verification, and build-environment checks.
+
+> Projects must be build-ready. A plain HTML file or arbitrary ZIP cannot automatically become an APK.
 
 ## Preview
 
@@ -41,49 +54,29 @@ AI Studio App Builder (AIAB) is a command-line tool for building supported Andro
 ## Requirements
 
 - Android phone with Termux (ARM64 recommended)
-- Internet for installation and SDK downloads
-- Sufficient RAM and free storage
+- Internet and sufficient free storage
 - Java, Android SDK, Gradle and required packages
 - Storage permission to access Downloads
 
-## Install
+## Project Import
 
-Run in Termux:
-
-```bash
-pkg update -y && pkg install -y git
-git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
-cd "$HOME/AI-STUDIO-APP-BUILDER"
-bash install.sh
-```
-
-Launch anytime:
-
-```bash
-aiab
-```
-
-## Import a Project
-
-Allow storage access:
+Enable storage access:
 
 ```bash
 termux-setup-storage
 ```
 
-Enter a project folder or ZIP path in AIAB, for example:
+Enter a project folder or ZIP path in AIAB, such as:
 
 ```text
 /storage/emulated/0/Download/my-project
 /storage/emulated/0/Download/my-project.zip
 ```
 
-AIAB uses folders directly and extracts ZIP files into its workspace. Back up important projects before building: Gradle or npm may create files in the project folder.
-
 ## Supported Projects
 
-- **Android:** Gradle project with `gradlew` and `build.gradle` or `build.gradle.kts`
-- **Web:** Build-ready project with `package.json` and a `scripts.build` entry; packaged as a WebView APK
+- **Android:** Gradle project with `gradlew` and Gradle build files
+- **Web:** Build-ready project with `package.json` and `scripts.build`; packaged as a WebView APK
 
 **AAB builds require a Native Android Gradle project.**
 
@@ -99,7 +92,8 @@ AIAB uses folders directly and extracts ZIP files into its workspace. Back up im
 | 6 | Create Signing Key |
 | 0 | Exit |
 
-## Output & Signing
+<details>
+<summary><strong>📦 Output Locations & Signing Key</strong></summary>
 
 APK output:
 
@@ -107,7 +101,7 @@ APK output:
 $HOME/.ai-studio-app-builder/output/
 ```
 
-With storage permission, copies are saved to:
+With storage permission, APKs are copied to:
 
 ```text
 $HOME/storage/downloads/AI-Studio-App-Builder/
@@ -121,7 +115,10 @@ $HOME/.ai-studio-app-builder/keys/aiab-release.jks
 
 **Keep your Keystore and passwords private. Never commit them to GitHub.**
 
-## Update
+</details>
+
+<details>
+<summary><strong>🔄 Update AIAB</strong></summary>
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER"
@@ -129,30 +126,51 @@ git pull --ff-only
 bash install.sh
 ```
 
-If the update fails, check local changes and back them up. Do not use destructive reset commands.
+If updating fails, review local changes and back them up. Avoid destructive reset commands.
 
-## Troubleshooting
+</details>
 
-- **`aiab: command not found`:** Run `bash install.sh` from the repository.
-- **Storage denied:** Run `termux-setup-storage` and allow permission in Android settings.
-- **Build fails:** Select **5 — Check Build Environment** and inspect the first real error in the build log.
-- **SDK package missing:** Follow AIAB's SDK setup prompt and ensure Internet/free storage are available.
+<details>
+<summary><strong>🛠 Troubleshooting</strong></summary>
 
-## FAQ
+- **`aiab: command not found`:** Run `bash install.sh` inside the repository.
+- **Storage denied:** Run `termux-setup-storage` and allow Android permission.
+- **Build error:** Select **5 — Check Build Environment** and inspect the first actual error in the build log.
+- **Missing SDK package:** Follow the SDK setup prompt; Internet and free storage are required.
 
-**Can I build APKs without a PC?** Yes, supported projects can be built on a compatible Termux phone.
+</details>
 
-**Can any AI Studio ZIP become an APK?** No. It must contain a supported, build-ready Web or Android project.
+<details>
+<summary><strong>❓ Frequently Asked Questions</strong></summary>
 
-**Can I build an AAB from a Web project?** No. AAB requires a Native Android Gradle project.
+**Can I build APKs without a PC?**  
+Yes, supported projects can be built on a compatible Termux phone.
 
-## Verified Build
+**Can any AI Studio ZIP become an APK?**  
+No. It must contain a supported, build-ready Web or Android project.
+
+**Can I build an AAB from a Web project?**  
+No. AAB requires a Native Android Gradle project.
+
+</details>
+
+<details>
+<summary><strong>✅ Verified Build Result</strong></summary>
 
 A PureNote Release APK was successfully built, signed, and copied to Downloads during project testing.
 
-## Contributing & Support
+</details>
 
-Report issues or suggest improvements through the [GitHub repository](https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER). Never include credentials or signing keys in issues.
+<details>
+<summary><strong>🤝 Contributing & Support</strong></summary>
+
+Report issues or suggest improvements through the [GitHub repository](https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER).
+
+Never include credentials, passwords, or signing keys in issues or commits.
+
+</details>
+
+---
 
 **Developer:** Al Amin  
 **License:** Proprietary — All rights reserved; resale prohibited.
