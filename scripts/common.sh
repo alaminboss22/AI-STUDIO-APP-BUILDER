@@ -28,16 +28,17 @@ show_exit_screen(){
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
-  echo "Previously imported projects:"
+  echo
+  echo "  📂  Previously imported projects:"
   find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
   echo
-  echo "Enter the full path to an existing project folder or project ZIP."
-  echo "Termux home:   $HOME"
-  echo "Example folder: /storage/emulated/0/Download/my-project"
-  echo "Example ZIP:    /storage/emulated/0/Download/my-project.zip"
-  echo "[INFO] Android storage paths are automatically mapped to Termux shared storage."
+  echo "  📌  Enter the full path to an existing project folder or project ZIP."
+  echo "  🏠  Termux home:    $HOME"
+  echo "  📁  Example folder: /storage/emulated/0/Download/my-project"
+  echo "  🗜️   Example ZIP:    /storage/emulated/0/Download/my-project.zip"
+  echo "  ℹ️   Android storage paths are automatically mapped to Termux shared storage."
   local project_path
-  read -r -p "Project path: " project_path
+  read -r -p "  ➜  Project path: " project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
