@@ -53,37 +53,17 @@ VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
 if printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
   echo "[INFO] AAB already has a valid signature. Keeping the Gradle-signed file."
 else
-  KEYSTORE="$HOME/.aiab-release.keystore"
-  ALIAS="aiab-release"
-  if [ ! -f "$KEYSTORE" ]; then
-    read -r -p "Release keystore path [$KEYSTORE]: " KEY_PATH
-    [ -n "$KEY_PATH" ] && KEYSTORE="$(printf '%s' "$KEY_PATH" | sed "s#^~/#$HOME/#")"
-    read -r -p "Key alias [$ALIAS]: " KEY_ALIAS
-    [ -n "$KEY_ALIAS" ] && ALIAS="$KEY_ALIAS"
-    read -r -s -p "Create keystore password (min 6 characters): " STORE_PASS; printf '\n'
-    [ "$(expr length "$STORE_PASS")" -ge 6 ] || { echo "[ERROR] Password too short."; unset STORE_PASS; pause; exit 1; }
-    KEY_PASS="$STORE_PASS"
-    mkdir -p "$(dirname "$KEYSTORE")"
-    keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { echo "[ERROR] Keystore creation failed."; unset STORE_PASS KEY_PASS; pause; exit 1; }
-    echo "[IMPORTANT] Back up this keystore and password securely."
-  else
-    read -r -p "Key alias [$ALIAS]: " KEY_ALIAS
-    [ -n "$KEY_ALIAS" ] && ALIAS="$KEY_ALIAS"
-    read -r -s -p "Keystore password: " STORE_PASS; printf '\n'
-    read -r -s -p "Key password (Enter if same): " KEY_PASS; printf '\n'
-    [ -n "$KEY_PASS" ] || KEY_PASS="$STORE_PASS"
-  fi
-  export AIAB_STORE_PASS="$STORE_PASS" AIAB_KEY_PASS="$KEY_PASS"
+  export AIAB_AAB_STORE_PASS="$STORE_PASSWORD" AIAB_AAB_KEY_PASS="$KEY_PASSWORD"
   SIGNED_AAB="$ROOT/tmp/aiab-release-$$.aab"
   mkdir -p "$ROOT/tmp"
-  if jarsigner -keystore "$KEYSTORE" -storepass:env AIAB_STORE_PASS -keypass:env AIAB_KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$SIGNED_AAB" "$AAB" "$ALIAS" && jarsigner -verify "$SIGNED_AAB" >/dev/null 2>&1; then
+  if jarsigner -keystore "$KEYSTORE_PATH" -storepass:env AIAB_AAB_STORE_PASS -keypass:env AIAB_AAB_KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$SIGNED_AAB" "$AAB" "$AIAB_SIGNING_ALIAS" && jarsigner -verify "$SIGNED_AAB" >/dev/null 2>&1; then
     AAB="$SIGNED_AAB"
-    echo "[SUCCESS] AAB signed and verified with the AIAB release key."
+    echo "[SUCCESS] AAB signed and verified with the preselected release key."
   else
     echo "[ERROR] AAB signing/verification failed."
-    rm -f "$SIGNED_AAB"; unset AIAB_STORE_PASS AIAB_KEY_PASS STORE_PASS KEY_PASS; pause; exit 1
+    rm -f "$SIGNED_AAB"; unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS; pause; exit 1
   fi
-  unset AIAB_STORE_PASS AIAB_KEY_PASS STORE_PASS KEY_PASS
+  unset AIAB_AAB_STORE_PASS AIAB_AAB_KEY_PASS
 fi
 VERIFY_OUTPUT="$(jarsigner -verify -verbose "$AAB" 2>&1 || true)"
 if ! printf '%s' "$VERIFY_OUTPUT" | grep -Eqi 'jar verified'; then
