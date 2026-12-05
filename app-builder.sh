@@ -35,26 +35,38 @@ while true; do
   read -r choice
   launch_dashboard_action() {
     local number="$1" title="$2" icon="$3" script="$4"
-    local ram_now mode_now action_status
+    local ram_now mode_now device_now kernel_now shell_now action_status
     ram_now="$(get_ram_mb)"
     mode_now="$(ram_mode "$ram_now")"
-    clear 2>/dev/null || true
+    device_now="$(getprop ro.product.model 2>/dev/null || echo Android)"
+    kernel_now="$(uname -r 2>/dev/null || echo unknown)"
+    shell_now="${BASH_VERSION%%(*}"
 
-    # Compact, phone-width unified action dashboard.
-    printf '\033[1;36m╭──────────────────────────────────────╮\033[0m\n'
+    # Redraw the original full Main Dashboard identity/header above the action.
+    clear 2>/dev/null || true
+    printf '\n\033[1;32m       _    ___   ____  \033[0m     \033[1;32mAIAB SYSTEM\033[0m\n'
+    printf '\033[1;32m      / \  |_ _| | __ ) \033[0m    \033[1;37mOS      : Android\033[0m\n'
+    printf '\033[1;32m     / _ \  | |  |  _ \ \033[0m   \033[1;37mDevice  : %s\033[0m\n' "$device_now"
+    printf '\033[1;32m    / ___ \ | |  | |_) |\033[0m   \033[1;37mKernel  : %s\033[0m\n' "$kernel_now"
+    printf '\033[1;32m   /_/   \_\___| |____/ \033[0m   \033[1;37mShell   : Bash %s\033[0m\n' "$shell_now"
+    printf '\033[1;32m      AI STUDIO APP BUILDER\033[0m  \033[1;37mRAM     : %s MB\033[0m\n' "$ram_now"
+    printf '\033[1;32m      Created by Al Amin\033[0m     \033[1;37mMode    : %s\033[0m\n' "$mode_now"
+    printf '\n\033[1;36mWORKSPACE\033[0m\n\033[1;37m%s\033[0m\n' "$ROOT"
+    printf '\033[1;36m================================================\033[0m\n\n'
+
+    printf '\033[1;36m╭──────────────────────────────────────────────╮\033[0m\n'
     printf '\033[1;36m│\033[0m \033[1;35m%s  %s\033[0m\n' "$icon" "$title"
-    printf '\033[1;36m├──────────────────────────────────────┤\033[0m\n'
-    printf '\033[1;32m│ AI STUDIO APP BUILDER\033[0m\n'
+    printf '\033[1;36m├──────────────────────────────────────────────┤\033[0m\n'
+    printf '\033[1;32m│ AI STUDIO APP BUILDER • ACTION PANEL\033[0m\n'
     printf '\033[1;32m│ Created by Al Amin\033[0m\n'
     printf '\033[1;32m│ RAM: %s MB • Mode: %s\033[0m\n' "$ram_now" "$mode_now"
-    printf '\033[1;36m╰──────────────────────────────────────╯\033[0m\n'
+    printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
     printf '\033[1;36m📁 WORKSPACE\033[0m\n\033[1;37m%s\033[0m\n\n' "$ROOT"
-    printf '\033[1;33m╭─ ACTION PANEL • OPTION %s ─────────────╮\033[0m\n' "$number"
-    printf '\033[1;37m  %s\033[0m\n' "$title"
-    printf '\033[1;33m╰───────────────────────────────────────╯\033[0m\n\n'
+    printf '\033[1;33m╭─ ACTION PANEL • OPTION %s ──────────────────╮\033[0m\n' "$number"
+    printf '\033[1;37m│ %s\033[0m\n' "$title"
+    printf '\033[1;33m╰──────────────────────────────────────────────╯\033[0m\n\n'
 
-    # Run the original action script directly so prompts, stdin, build logs,
-    # signing flow and all existing return codes remain intact.
+    # Preserve the original workflow scripts and their interactive prompts.
     "$SCRIPT_DIR/scripts/$script"
     action_status=$?
     return "$action_status"
