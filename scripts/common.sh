@@ -28,111 +28,84 @@ show_exit_screen(){
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
 select_project(){
-  echo "Projects in workspace:"
-  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
-  printf '\033[1;36mProject folder/ZIP path (or type PICK for Android File Picker): \033[0m'
-  read -r PROJECT
-  [ -n "$PROJECT" ] || { error "No project path entered."; return 1; }
+  echo "Projects already imported in workspace:"
+  find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null
 
-  # Android's Termux:API picker selects files (ZIP), not directories.
-  if [[ "${PROJECT^^}" == "PICK" ]]; then
-    command -v termux-storage-get >/dev/null 2>&1 || {
-      error "Android File Picker command is missing."
-      echo "[FIX] Install Termux:API app from F-Droid, then run: pkg install termux-api -y"
-      return 1
-    }
-    mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
-    local picker_zip="$ROOT/tmp/selected-project-$(date +%Y%m%d-%H%M%S).zip"
-    echo "[INFO] Android File Picker will open. Select your project ZIP file."
-    if ! termux-storage-get "$picker_zip"; then
-      error "File Picker cancelled or failed. No project was imported."
-      rm -f "$picker_zip"
-      return 1
-    fi
-    [ -s "$picker_zip" ] || { error "Picker returned an empty or missing file."; rm -f "$picker_zip"; return 1; }
-    PROJECT="$picker_zip"
-    echo "[SUCCESS] Selected file copied to AIAB private storage: $PROJECT"
+  # Launch Android's document picker immediately; no path typing is required.
+  command -v termux-storage-get >/dev/null 2>&1 || {
+    error "Android File Picker command is missing."
+    echo "[FIX] Install Termux:API app from F-Droid, then run: pkg install termux-api -y"
+    return 1
+  }
+  mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
+  local picker_zip="$ROOT/tmp/selected-project-$(date +%Y%m%d-%H%M%S)-$$.zip"
+  echo "[INFO] Opening Android File Picker. Choose your project ZIP."
+  if ! termux-storage-get "$picker_zip"; then
+    error "File Picker cancelled or failed. No project was imported."
+    rm -f "$picker_zip"
+    return 1
   fi
+  [ -s "$picker_zip" ] || { error "Picker returned an empty or missing file."; rm -f "$picker_zip"; return 1; }
+  PROJECT="$picker_zip"
+  echo "[SUCCESS] Selected ZIP copied into AIAB private storage."
 
-  PROJECT="${PROJECT/#\~/$HOME}"
   if [[ "$PROJECT" != /* ]]; then PROJECT="$PWD/$PROJECT"; fi
+  [ -f "$PROJECT" ] || { error "Selected ZIP file not found: $PROJECT"; return 1; }
+  command -v unzip >/dev/null 2>&1 || { error "unzip is missing. Install with: pkg install unzip"; return 1; }
 
-  if [[ "$PROJECT" == *.zip || "$PROJECT" == *.ZIP ]]; then
-    [ -f "$PROJECT" ] || { error "ZIP file not found: $PROJECT"; return 1; }
-    command -v unzip >/dev/null 2>&1 || { error "unzip is missing. Install with: pkg install unzip"; return 1; }
+  local zip_file="$PROJECT" base dest entry zip_list zip_error
+  base="$(basename "$zip_file")"
+  base="${base%.[Zz][Ii][Pp]}"
+  base="$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')"
+  [ -n "$base" ] || base="ImportedProject"
 
-    local zip_file="$PROJECT" base dest entry zip_list zip_error
-    base="$(basename "$zip_file")"
-    base="${base%.[Zz][Ii][Pp]}"
-    base="$(printf '%s' "$base" | tr -cd 'A-Za-z0-9._-')"
-    [ -n "$base" ] || base="ImportedProject"
-
-    # Check Android shared-storage access and ZIP integrity BEFORE creating an import folder.
-    mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
-    zip_list="$ROOT/tmp/zip-list-$$.txt"
-    zip_error="$ROOT/tmp/zip-error-$$.txt"
-    if [ ! -r "$zip_file" ]; then
-      error "ZIP file is not readable by Termux: $zip_file"
-      echo "[FIX] Grant storage permission, then retry: termux-setup-storage"
-      return 1
-    fi
-    if [ ! -s "$zip_file" ]; then
-      error "ZIP file is empty (0 bytes): $zip_file"
-      return 1
-    fi
-    # unzip may write diagnostics to stdout OR stderr depending on its build.
-    # Capture both streams so the user sees the original technical failure.
-    if ! unzip -tq "$zip_file" >"$zip_error" 2>&1; then
-      error "ZIP integrity/read test failed: $zip_file"
-      echo "========== ZIP TECHNICAL OUTPUT =========="
-      if [ -s "$zip_error" ]; then cat "$zip_error"; else echo "[No diagnostic text was emitted by unzip.]"; fi
-      echo "========== END ZIP TECHNICAL OUTPUT =========="
-      if grep -qiE 'permission denied|operation not permitted|cannot open|access denied|failed to open' "$zip_error"; then
-        echo "[FIX] This looks like Android shared-storage access. Run:"
-        echo "  termux-setup-storage"
-        echo "Then tap Allow and retry."
-      elif grep -qiE 'end-of-central-directory|not a zipfile|invalid.*zip|unexpected end|short read|corrupt' "$zip_error"; then
-        echo "[FIX] ZIP may be incomplete or corrupted. Re-download/export the ZIP and check its size."
-      else
-        echo "[INFO] Technical output above contains the original unzip error; use it to diagnose the file/path."
-      fi
-      rm -f "$zip_list" "$zip_error"
-      return 1
-    fi
-    if ! unzip -Z1 "$zip_file" >"$zip_list" 2>"$zip_error"; then
-      error "Could not list ZIP contents. No project folder was created."
-      sed -n '1,3p' "$zip_error"
-      rm -f "$zip_list" "$zip_error"
-      return 1
-    fi
-
-    # Reject path traversal before extraction.
-    while IFS= read -r entry; do
-      case "$entry" in
-        /*|../*|*/../*|*/..|..|*\\*) error "Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
-      esac
-    done < "$zip_list"
-    rm -f "$zip_list" "$zip_error"
-
-    # Auto-select a unique project folder name; never overwrite existing imports.
-    local name="$base" number=2
-    dest="$ROOT/projects/$name"
-    while [ -e "$dest" ]; do
-      name="${base}-${number}"
-      dest="$ROOT/projects/$name"
-      number=$((number + 1))
-    done
-    mkdir -p "$dest" || { error "Cannot create import folder: $dest"; return 1; }
-    if ! unzip -q "$zip_file" -d "$dest"; then
-      error "ZIP extraction failed. Removing only this newly created import folder."
-      rm -rf "$dest"
-      return 1
-    fi
-    echo "[SUCCESS] ZIP automatically extracted to: $dest"
-    echo "[INFO] Project folder name selected automatically: $(basename "$dest")"
-    echo "[INFO] Continuing with the selected build menu..."
-    PROJECT="$dest"
+  zip_list="$ROOT/tmp/zip-list-$$.txt"
+  zip_error="$ROOT/tmp/zip-error-$$.txt"
+  if [ ! -r "$zip_file" ]; then
+    error "Selected ZIP is not readable in AIAB private storage: $zip_file"
+    return 1
   fi
+  if [ ! -s "$zip_file" ]; then
+    error "Selected ZIP is empty (0 bytes): $zip_file"
+    return 1
+  fi
+  if ! unzip -tq "$zip_file" >"$zip_error" 2>&1; then
+    error "ZIP integrity/read test failed."
+    echo "========== ZIP TECHNICAL OUTPUT =========="
+    if [ -s "$zip_error" ]; then cat "$zip_error"; else echo "[No diagnostic text was emitted by unzip.]"; fi
+    echo "========== END ZIP TECHNICAL OUTPUT =========="
+    rm -f "$zip_list" "$zip_error"
+    return 1
+  fi
+  if ! unzip -Z1 "$zip_file" >"$zip_list" 2>"$zip_error"; then
+    error "Could not list ZIP contents. No project folder was created."
+    sed -n '1,3p' "$zip_error"
+    rm -f "$zip_list" "$zip_error"
+    return 1
+  fi
+  while IFS= read -r entry; do
+    case "$entry" in
+      /*|../*|*/../*|*/..|..|*\\*) error "Unsafe ZIP entry rejected: $entry"; rm -f "$zip_list" "$zip_error"; return 1 ;;
+    esac
+  done < "$zip_list"
+  rm -f "$zip_list" "$zip_error"
+
+  local name="$base" number=2
+  dest="$ROOT/projects/$name"
+  while [ -e "$dest" ]; do
+    name="${base}-${number}"
+    dest="$ROOT/projects/$name"
+    number=$((number + 1))
+  done
+  mkdir -p "$dest" || { error "Cannot create import folder: $dest"; return 1; }
+  if ! unzip -q "$zip_file" -d "$dest"; then
+    error "ZIP extraction failed. Removing only this newly created import folder."
+    rm -rf "$dest"
+    return 1
+  fi
+  echo "[SUCCESS] ZIP extracted to workspace: $dest"
+  echo "[INFO] Existing project folders and source ZIP are preserved."
+  PROJECT="$dest"
   [ -d "$PROJECT" ] || { error "Project directory not found: $PROJECT"; return 1; }
   PROJECT="$(cd "$PROJECT" && pwd)"
 }
