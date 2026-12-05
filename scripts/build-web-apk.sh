@@ -5,6 +5,7 @@ source "$SCRIPT_DIR/common.sh"
 select_project || { pause; exit 1; }
 LOG="$(log_file)"
 exec > >(tee "$LOG" | highlight_build_errors) 2>&1
+trap 'handle_build_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
 echo "Starting low-memory APK build."
 RAM="$(get_ram_mb)"
 if [ "$RAM" -lt 1800 ]; then echo "[WARNING] Very low available system memory. Close other apps before continuing."; fi
