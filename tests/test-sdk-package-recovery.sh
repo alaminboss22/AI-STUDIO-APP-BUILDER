@@ -49,3 +49,25 @@ for script in "$APK_SCRIPT" "$AAB_SCRIPT"; do
   fi
 done
 echo "[PASS] AAPT2 recovery avoids full-environment package upgrades"
+
+# Metadata must agree with the actual license file.
+grep -Fq 'PolyForm Noncommercial License 1.0.0' "$REPO_ROOT/README.md" || {
+  echo "[FAIL] README license declaration does not match LICENSE." >&2; exit 1;
+}
+if grep -Fq '**License:** Proprietary' "$REPO_ROOT/README.md"; then
+  echo "[FAIL] README still declares a conflicting proprietary license." >&2; exit 1;
+fi
+echo "[PASS] README license metadata matches the repository LICENSE"
+
+# Publishing must preserve origin, use an explicit remote, and reject private files.
+PUBLISH_SCRIPT="$REPO_ROOT/scripts/github-publish.sh"
+grep -Fq 'REMOTE="aiab-publish"' "$PUBLISH_SCRIPT" || {
+  echo "[FAIL] Publisher must use a dedicated remote, not replace origin." >&2; exit 1;
+}
+if grep -Eq 'git remote remove origin|git init' "$PUBLISH_SCRIPT"; then
+  echo "[FAIL] Publisher must not remove origin or initialize an arbitrary folder." >&2; exit 1;
+fi
+grep -Fq 'git diff --cached --name-only' "$PUBLISH_SCRIPT" || {
+  echo "[FAIL] Publisher must check staged files for sensitive material." >&2; exit 1;
+}
+echo "[PASS] GitHub publisher safeguards existing repository and secret files"
