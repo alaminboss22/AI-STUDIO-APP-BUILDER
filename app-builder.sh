@@ -56,10 +56,9 @@ while true; do
     printf '\n\033[1;36mWORKSPACE\033[0m\n\033[1;37m%s\033[0m\n' "$ROOT"
     printf '\033[1;36m================================================\033[0m\n\n'
 
-    # Show the selected action's title below the full AIAB system header.
-    printf '\033[1;36m╭────────────────────────────────────────────────────────╮\033[0m\n'
-    printf '\033[1;36m│\033[0m \033[1;37m[%s] %s %s\033[0m\033[1;36m│\033[0m\n' "$number" "$icon" "$title"
-    printf '\033[1;36m╰────────────────────────────────────────────────────────╯\033[0m\n\n'
+    # Simple action title and separator, matching the requested workflow screen.
+    printf '\n\033[1;37m             %s\033[0m\n' "$title"
+    printf '\033[1;36m================================================\033[0m\n\n'
 
 
     # Preserve the original workflow scripts and their interactive prompts.
