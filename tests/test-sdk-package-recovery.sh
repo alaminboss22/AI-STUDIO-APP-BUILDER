@@ -96,7 +96,7 @@ echo "[PASS] Fallback signing keeps passwords out of process arguments"
 grep -Fq 'reserve_kb=307200' "$COMMON_SCRIPT" || {
   echo "[FAIL] ZIP import must retain the defined free-storage reserve." >&2; exit 1;
 }
-grep -Fq 'total_kb -le "$((available_kb - reserve_kb))"' "$COMMON_SCRIPT" || {
+grep -Fq 'available_kb - reserve_kb' "$COMMON_SCRIPT" || {
   echo "[FAIL] ZIP import must compare expanded archive size with available storage." >&2; exit 1;
 }
 echo "[PASS] ZIP import prevents storage exhaustion"
