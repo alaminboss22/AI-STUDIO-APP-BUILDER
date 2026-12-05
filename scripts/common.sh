@@ -208,8 +208,9 @@ prepare_release_signing(){
   printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
   printf '\033[1;33m  📍 DEFAULT SIGNING KEY LOCATION\033[0m\n'
   printf '\033[1;37m  %s\033[0m\n' "$default_keystore"
-  printf '\033[1;34m  💡 FIRST-TIME USER? Just press ENTER.\033[0m\n\n'
-  printf '\033[1;35m  ➜ OWN KEY FILE PATH (Enter = AIAB default): \033[0m'
+  printf '\033[1;33m  FIRST TIME / USE AIAB KEY: Press ENTER at the key-path prompt below.\033[0m\n'
+  printf '\033[1;33m  Do not type your password into the key-path or alias prompts.\033[0m\n\n'
+  printf '\033[1;35m  ➜ KEY FILE PATH (ENTER = use AIAB default .jks): \033[0m'
   read -r input_path
   if [ -n "$input_path" ]; then
     input_path="${input_path#\"}"; input_path="${input_path%\"}"
@@ -222,7 +223,1342 @@ prepare_release_signing(){
     KEYSTORE_PATH="$default_keystore"
   fi
   alias="$requested_alias"
-  read -r -p "Key alias [$alias]: " input_path
+  printf '\033[1;33m  NEXT: Key alias is the key name, NOT your password.\033[0m\n'
+  printf '\033[1;33m  For AIAB default key, press ENTER to keep alias [upload].\033[0m\n'
+  read -r -p 
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p 
+    read -r -s -p 
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p 
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKeystore password (type your saved key password; hidden): \033[0m' store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKey password (ENTER if same as keystore password): \033[0m' key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKeystore password (type your saved key password; hidden): \033[0m' store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mCREATE a new password (6+ characters; hidden): \033[0m' store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKeystore password (type your saved key password; hidden): \033[0m' store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKey password (ENTER if same as keystore password): \033[0m' key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
+  [ -n "$input_path" ] && alias="$input_path"
+  if [ -f "$KEYSTORE_PATH" ]; then
+    echo "[INFO] Existing keystore selected. It will not be overwritten."
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;33mKeystore password (type your saved key password; hidden): \033[0m' store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+    export AIAB_CHECK_STORE="$store_pass"
+    if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env AIAB_CHECK_STORE -alias "$alias" >/dev/null 2>&1; then
+      unset AIAB_CHECK_STORE store_pass key_pass
+      error "Cannot open keystore or alias '$alias' is missing. Check path/password/alias."
+      return 1
+    fi
+    unset AIAB_CHECK_STORE
+  else
+    if [ "$custom_path" -eq 1 ]; then
+      error "The supplied keystore path does not exist. Restart setup and press Enter at the first prompt to use the AIAB default key."
+      return 1
+    fi
+    [ -n "$KEYSTORE_PATH" ] || { error "Keystore path is empty."; return 1; }
+    while :; do
+      read -r -s -p "Create keystore password (minimum 6 characters; input hidden): " store_pass; printf '\n'
+      if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
+      error "Password must be at least 6 characters. Try again; setup has not been cancelled."
+      unset store_pass
+    done
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$KEYSTORE_PATH")" || { error "Cannot create keystore directory."; unset store_pass key_pass; return 1; }
+    export AIAB_NEW_STORE_PASS="$store_pass" AIAB_NEW_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE_PATH" -storepass:env AIAB_NEW_STORE_PASS -keypass:env AIAB_NEW_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS store_pass key_pass
+      error "Keystore creation failed. Existing files were not overwritten."
+      return 1
+    fi
+    unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
+    echo "[SUCCESS] Release keystore created before build: $KEYSTORE_PATH"
+    echo "[IMPORTANT] Back up this key and password securely. Keep them out of GitHub."
+  fi
+  export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
+  export AIAB_SIGNING_ALIAS="$alias" AIAB_SIGNING_READY=1
+  unset store_pass key_pass
+  echo "[SUCCESS] Signing credentials are ready. Starting build."
+  echo
+}
+
+# Sign an APK with a private release key; never modify the source APK.
+release_sign_apk(){
+  local source_apk="$1" requested_output="$2"
+  local keystore="${KEYSTORE_PATH:-$HOME/.aiab-release.keystore}" alias="${AIAB_SIGNING_ALIAS:-aiab-release}" store_pass="${STORE_PASSWORD:-}" key_pass="${KEY_PASSWORD:-}" temp="" output="$requested_output" download_dir="$HOME/storage/downloads/AI-Studio-App-Builder" input_alias="" input_path=""
+  command -v apksigner >/dev/null 2>&1 || { error "apksigner missing. Run Check Build Environment."; return 1; }
+  command -v keytool >/dev/null 2>&1 || { error "keytool missing. Install OpenJDK 21."; return 1; }
+  [ -s "$source_apk" ] || { error "APK not found: $source_apk"; return 1; }
+  if [ "${AIAB_SIGNING_READY:-0}" = "1" ]; then
+    echo "[SECURITY] Using the keystore collected before build: $keystore"
+  elif [ -f "$keystore" ]; then
+    echo "[SECURITY] Existing private release key: $keystore"
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "Keystore password: " store_pass; printf '\n'
+    read -r -s -p "Key password (Enter if same): " key_pass; printf '\n'
+    [ -n "$key_pass" ] || key_pass="$store_pass"
+  else
+    echo "[SETUP] Create a private release key. Keep its backup and password safe."
+    read -r -p "Keystore path [$keystore]: " input_path
+    if [ -n "$input_path" ]; then keystore="$(printf '%s' "$input_path" | sed "s#^~/#$HOME/#")"; fi
+    read -r -p "Key alias [$alias]: " input_alias
+    [ -n "$input_alias" ] && alias="$input_alias"
+    read -r -s -p "New password (minimum 6 characters): " store_pass; printf '\n'
+    [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
+    key_pass="$store_pass"
+    mkdir -p "$(dirname "$keystore")"
+    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
+  fi
+  mkdir -p "$ROOT/output" "$ROOT/tmp"
+  if [ -e "$output" ]; then output="$(dirname "$output")/$(basename "$output" .apk)-$(date +%Y%m%d-%H%M%S).apk"; fi
+  temp="$ROOT/tmp/release-signed-$$.apk"
+  if printf '%s\n%s\n' "$store_pass" "$key_pass" | apksigner sign --ks "$keystore" --ks-key-alias "$alias" --ks-pass stdin --key-pass stdin --out "$temp" "$source_apk" && apksigner verify --verbose "$temp" >/dev/null && cp "$temp" "$output" && [ -s "$output" ]; then
+    echo "[SUCCESS] Release-signed APK: $output"
+    if [ -d "$HOME/storage/downloads" ] && mkdir -p "$download_dir" 2>/dev/null && cp "$output" "$download_dir/"; then
+      echo "[SUCCESS] Download/AI-Studio-App-Builder/$(basename "$output")"
+    else
+      echo "[INFO] Shared Downloads unavailable. Run termux-setup-storage to enable copy."
+    fi
+  else
+    error "Signing, verification, or saving failed. Source APK unchanged."
+    rm -f "$temp"; unset store_pass key_pass; return 1
+  fi
+  rm -f "$temp"; unset store_pass key_pass
+  RELEASE_APK="$output"
+}
+
+\033[1;35mKey alias [upload] (ENTER = keep): \033[0m' input_path
   [ -n "$input_path" ] && alias="$input_path"
   if [ -f "$KEYSTORE_PATH" ]; then
     echo "[INFO] Existing keystore selected. It will not be overwritten."
