@@ -54,7 +54,15 @@ validate_zip_archive(){
       case "$part" in ..|.) error "Unsafe ZIP path component rejected: $entry"; return 1 ;; esac
     done
   done < "$listing"
-  if command -v zipinfo >/dev/null 2>&1 && zipinfo -l "$archive" 2>/dev/null | awk 'substr($1,1,1)=="l"{found=1} END{exit !found}'; then
+  # Fail closed if ZIP metadata inspection is unavailable. A symlink entry
+  # can escape the import directory on some extractors/filesystems.
+  command -v zipinfo >/dev/null 2>&1 || {
+    error "zipinfo is required to safely inspect ZIP entry types."; return 1;
+  }
+  if ! zipinfo -l "$archive" >/dev/null 2>&1; then
+    error "Cannot inspect ZIP entry metadata."; return 1
+  fi
+  if zipinfo -l "$archive" 2>/dev/null | awk 'substr($1,1,1)=="l"{found=1} END{exit !found}'; then
     error "ZIP contains symbolic links; extraction blocked."; return 1
   fi
   total="$(unzip -l "$archive" 2>/dev/null | awk '/^[[:space:]]*[0-9]+[[:space:]]/{sum+=$1} END{printf "%.0f",sum}')"
