@@ -108,7 +108,11 @@ done
 printf '\n\033[1;33m[SDK AUTO-SETUP] Accepting required Android SDK license agreements...\033[0m\n'
 # The user requested automatic setup. Accept SDK terms via the official manager;
 # sdkmanager reports failure if its license operation cannot complete.
+set +o pipefail
 yes | bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+LICENSE_STATUS="${PIPESTATUS[1]}"
+set -o pipefail
+[ "$LICENSE_STATUS" -eq 0 ] || { error "SDK license acceptance failed (sdkmanager exit $LICENSE_STATUS)."; exit 1; }
 printf '\n\033[1;33m[SDK AUTO-SETUP] Installing packages required by this project:\033[0m\n'
 printf '  • %s\n' "${PACKAGES[@]}"
 bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${PACKAGES[@]}"
@@ -116,10 +120,10 @@ bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "${PACKAGES[@]}"
 # Confirm package installation from SDK manager's resulting directory structure.
 for package_id in "${PACKAGES[@]}"; do
   case "$package_id" in
-    build-tools;*) installed="$SDK_ROOT/build-tools/${package_id#build-tools;}" ;;
-    platforms;*) installed="$SDK_ROOT/platforms/${package_id#platforms;}" ;;
+    build-tools\\;*) installed="$SDK_ROOT/build-tools/${package_id#build-tools;}" ;;
+    platforms\\;*) installed="$SDK_ROOT/platforms/${package_id#platforms;}" ;;
     platform-tools) installed="$SDK_ROOT/platform-tools" ;;
-    cmdline-tools;*) installed="$SDK_ROOT/cmdline-tools/${package_id#cmdline-tools;}" ;;
+    cmdline-tools\\;*) installed="$SDK_ROOT/cmdline-tools/${package_id#cmdline-tools;}" ;;
   esac
   [ -d "$installed" ] || {
     error "sdkmanager returned but package directory is missing: $installed"
