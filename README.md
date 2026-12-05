@@ -1,59 +1,61 @@
-## AI Studio App Builder (AIAB) — Termux Android APK ও AAB Builder
+# AI Studio App Builder (AIAB) — Termux Android APK & AAB Builder
 
-**AI Studio App Builder (AIAB)** হলো Android ফোনে **Termux দিয়ে APK তৈরি করার টুল (Termux Android APK Builder)**। এটি সমর্থিত Android Gradle ও build-ready Web project থেকে Release **APK** এবং **Android App Bundle (AAB)** build করতে, APK sign করতে এবং signature verify করতে সাহায্য করে—কম্পিউটার ছাড়াই ফোনে app build workflow চালানোর জন্য।
+**AI Studio App Builder (AIAB)** is a tool for building Android APKs directly on an Android phone using **Termux**. It helps build Release **APK** and **Android App Bundle (AAB)** packages from supported Android Gradle and build-ready Web projects, sign APKs, and verify signatures—without requiring a PC.
 
-- প্ল্যাটফর্ম: Android + Termux (ARM64 ডিভাইসের কার্যপ্রণালি)
-- বিল্ডের ধরন: Android APK ও Android App Bundle (AAB)
-- প্রজেক্ট ইনপুট: ফোনে থাকা Android প্রজেক্ট ফোল্ডার বা ZIP ফাইল, Downloads-এ থাকা প্রজেক্টসহ
-- স্বাক্ষর: পুনর্ব্যবহারযোগ্য Release Keystore, APK সাইন এবং স্বাক্ষর যাচাই
-- সেটআপ: Shell Installer এবং `aiab` টার্মিনাল লঞ্চার
+- Platform: Android + Termux (ARM64 device workflow)
+- Build formats: Android APK and Android App Bundle (AAB)
+- Project input: Android project folder or ZIP stored on the phone, including Downloads
+- Signing: Reusable Release Keystore, APK signing, and signature verification
+- Setup: Shell installer and the `aiab` terminal launcher
 - Repository: https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER
 
 <p align="center">
-  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="Android ফোনের Termux-এ AI Studio App Builder টার্মিনাল মেনু" width="90%">
+  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder terminal menu in Termux on Android" width="90%">
 </p>
 
-### Termux-এ Android APK Builder ইনস্টল করার দ্রুত পদ্ধতি
+### Quick Install: Android APK Builder in Termux
 
 ```bash
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-পরে Builder চালু করতে ব্যবহার করুন:
+Launch the Builder later with:
 
 ```bash
 aiab
 ```
 
-### Android ফোনে Termux APK Builder সেটআপ ও ব্যবহারের নির্দেশিকা
+### Android Phone Setup and Usage Guide
 
-প্রজেক্ট নির্মাতার দেখানো Android ব্যবহারের ধাপগুলো:
+Follow these Android setup steps:
 
-1. When Android asks **“Allow Termux to access photos, media, and files on your device?”**, tap **Allow**. এতে Termux-এর Shared Storage ব্যবহারের অনুমতি চালু হয়। এটি Android-এর অনুমতি চাওয়ার বার্তা, AIAB-এর কোনো ত্রুটি নয়।
-
-<p align="center">
-  <img src="assets/screenshots/01-storage-permission.jpg" alt="Termux-এর স্টোরেজ অনুমতি" width="85%">
-</p>
-2. ফোনের Download ফোল্ডারে থাকা ZIP-এর Android Path ব্যবহার করুন। উদাহরণ: `/storage/emulated/0/Download/purenote.zip`। File Manager-এর Properties পর্দা থেকে সঠিক Path কপি বা যাচাই করা যায়।
+1. When Android asks **“Allow Termux to access photos, media, and files on your device?”**, tap **Allow**. This enables Termux Shared Storage access. This is an Android permission prompt, not an AIAB error.
 
 <p align="center">
-  <img src="assets/screenshots/02-file-path-guide.jpg" alt="Android ZIP ফাইলের Path নির্দেশিকা" width="85%">
+  <img src="assets/screenshots/01-storage-permission.jpg" alt="Termux storage permission prompt" width="85%">
 </p>
-3. ইনস্টল শেষে AIAB টার্মিনাল মেনুতে বিল্ড ও স্বাক্ষর-সংক্রান্ত কাজগুলো দেখা যায়; যেমন **Build Release APK**, **Build AAB**, **Sign APK**, **Verify APK Signature**, **Check Build Environment** এবং **Create Signing Key**।
+
+2. Use the Android path of the ZIP file in your phone's Download folder. Example: `/storage/emulated/0/Download/purenote.zip`. You can copy or verify the exact path from your File Manager's Properties screen.
 
 <p align="center">
-  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder-এর প্রধান মেনু" width="85%">
+  <img src="assets/screenshots/02-file-path-guide.jpg" alt="Guide to an Android ZIP file path" width="85%">
 </p>
 
-এই ছবিগুলো অনুমতি, প্রজেক্ট ফাইলের Path এবং প্রধান মেনুর ধাপ দেখায়। কেবল আপনার ইনস্টল করা ও বিশ্বাসযোগ্য Termux অ্যাপকেই স্টোরেজ অনুমতি দিন।
+3. After installation, the AIAB terminal menu provides build and signing options such as **Build Release APK**, **Build AAB**, **Sign APK**, **Verify APK Signature**, **Check Build Environment**, and **Create Signing Key**.
+
+<p align="center">
+  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder main menu" width="85%">
+</p>
+
+These screenshots show the permission prompt, project file path, and main menu. Grant storage access only to a Termux app that you installed and trust.
 
 ---
 
-**Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
+**A Termux tool for building Android APK/AAB packages, signing APKs, and verifying signatures.**
 
-### অভিজ্ঞ Termux ব্যবহারকারীদের জন্য — দ্রুত হালনাগাদ
+### Quick Update for Experienced Termux Users
 
-আগে থেকে Clone করা Repository হালনাগাদ করতে:
+To update an already cloned repository:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" || exit 1
@@ -63,323 +65,320 @@ bash install.sh
 aiab
 ```
 
-- `git status` স্থানীয় পরিবর্তন আছে কি না দেখায়।
-- `git pull --ff-only` নিরাপদ Fast-forward হালনাগাদ করে; আলাদা Local Commit থাকলে জোর করে Merge করে না।
-- Pull-এ ত্রুটি হলে `git reset --hard` চালাবেন না বা প্রজেক্ট মুছবেন না। ত্রুটি পরীক্ষা করে আগে স্থানীয় পরিবর্তনের Backup নিন।
+- `git status` shows whether local changes exist.
+- `git pull --ff-only` performs a safe fast-forward update; it does not force-merge when separate local commits exist.
+- If the pull fails, do not run `git reset --hard` or delete the project. Review the error and back up local changes first.
 
-### চালু করা, সংস্করণ ও পরিবেশ যাচাই
+### Launch, Version, and Environment Checks
 
 ```bash
-# AIAB চালু করুন
+# Launch AIAB
 aiab
 
-# Repository ফোল্ডারে যান
+# Enter the repository folder
 cd "$HOME/AI-STUDIO-APP-BUILDER"
 
-# Branch ও স্থানীয় পরিবর্তন দেখুন
+# Show branch and local changes
 git status --short --branch
 
-# সর্বশেষ Commit দেখুন
+# Show the latest commit
 git log -1 --oneline
 ```
 
-Build Tool ও Android SDK পরীক্ষা করতে AIAB মেনু থেকে **[5] Check Build Environment** নির্বাচন করুন।
+To check build tools and the Android SDK, select **[5] Check Build Environment** from the AIAB menu.
 
-### Termux Android APK Build-এর সাধারণ সমস্যা ও সমাধান
+### Common Termux Android APK Builder Issues
 
-**`aiab: command not found`** — Repository থেকে Installer আবার চালান:
+**`aiab: command not found`** — Run the installer again from the repository:
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-**Repository ফোল্ডার পাওয়া যাচ্ছে না** — প্রথমবার Clone করুন:
+**Repository folder not found** — Clone it for the first time:
 
 ```bash
 git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
 ```
 
-**Android স্টোরেজ অনুমতির সমস্যা** — কমান্ডটি চালিয়ে Android বার্তায় Allow দিন:
+**Android storage permission issue** — Run the command and tap Allow in the Android prompt:
 
 ```bash
 termux-setup-storage
 ```
 
-**Package Mirror বা ডাউনলোডে ত্রুটি** — Termux Repository/Mirror নির্বাচন করে Package তালিকা হালনাগাদ করুন:
+**Package mirror or download error** — Select a Termux repository/mirror and refresh package lists:
 
 ```bash
 termux-change-repo
 pkg update
 ```
 
-**Build Error** — Menu থেকে **[5] Check Build Environment** চালান এবং Build Log-এর প্রথম আসল Error পড়ুন। Keystore, Password বা Project File মুছে সমস্যা সমাধান করবেন না।
+**Build error** — Run **[5] Check Build Environment** from the menu and inspect the first actual error in the Build Log. Do not delete the Keystore, password, or project files to troubleshoot.
 
+## Frequently Asked Questions (FAQ)
 
+### What is AI Studio App Builder?
+AI Studio App Builder (AIAB) is a command-line Android APK/AAB build tool for Termux. It provides a workflow for creating release packages from supported Android Gradle projects and build-ready Web projects.
 
-## AI Studio App Builder সম্পর্কে সাধারণ প্রশ্ন (FAQ)
+### Can I build an APK on my phone using Termux?
+Yes. With a suitable Java version, Android SDK, Build Tools, required packages, and enough storage/RAM, supported projects can be built on a Termux-powered Android phone. Large projects may require more time and resources.
 
-### AI Studio App Builder কী?
-AI Studio App Builder (AIAB) হলো Android Termux-এ ব্যবহার করার জন্য একটি command-line Android APK/AAB build tool। এটি supported Android Gradle project এবং build-ready Web project থেকে release package তৈরি করার workflow দেয়।
+### Can a ZIP exported from Google AI Studio be converted directly into an APK?
+No. The ZIP must contain a build-ready project. A Web project needs the required `package.json` and build script; a Native Android project needs Gradle build files and a wrapper. A plain HTML file or ordinary ZIP is not automatically an Android APK.
 
-### Termux দিয়ে ফোনে APK তৈরি করা যায় কি?
-হ্যাঁ। উপযুক্ত Java, Android SDK, Build Tools, প্রয়োজনীয় package এবং পর্যাপ্ত storage/RAM থাকলে Termux-চালিত Android ফোনে supported project build করা যায়। বড় project-এর ক্ষেত্রে build সময় ও resource বেশি লাগতে পারে।
+### Can AIAB sign APKs and verify their signatures?
+Yes. AIAB can sign APKs with a Release Keystore and verify APK signatures. Back up your Release Keystore securely and never publish it on GitHub.
 
-### Google AI Studio থেকে পাওয়া ZIP কি সরাসরি APK হবে?
-না, ZIP-টি অবশ্যই build-ready project হতে হবে। Web project-এ প্রয়োজনীয় package.json ও build script, অথবা Native Android project-এ Gradle build files ও wrapper থাকতে হবে। শুধু HTML বা সাধারণ ZIP ফাইল নিজে থেকে Android APK নয়।
-
-### AIAB কি APK Sign ও Signature Verify করতে পারে?
-হ্যাঁ। AIAB release keystore দিয়ে APK sign এবং APK signature verify করার সুবিধা দেয়। Release keystore ও password নিরাপদে backup রাখুন; এগুলো GitHub-এ প্রকাশ করবেন না।
-
-### AIAB কোথায় পাব এবং কীভাবে Install করব?
-Source code ও installation নির্দেশনা এই GitHub repository-তে রয়েছে। Termux-এ Git দিয়ে repository clone করে bash install.sh চালান; সম্পূর্ণ command উপরের দ্রুত শুরু অংশে দেওয়া আছে।
+### Where can I get and install AIAB?
+The source code and installation instructions are available in this GitHub repository. Clone it with Git in Termux and run `bash install.sh`. The complete command is provided in the Quick Install section above.
 
 ---
 
-## নতুন Termux ব্যবহারকারীদের জন্য — প্রথমবার ইনস্টল
+## First-Time Installation for New Termux Users
 
-Termux নতুন করে ইনস্টল বা Reset করলে নিচের কমান্ডটি **একবারে Copy-Paste** করে চালান। এটি Package তালিকা হালনাগাদ করবে, Git ইনস্টল করবে, GitHub থেকে AIAB নামাবে এবং Installer চালাবে।
+If Termux is newly installed or reset, copy and run this command **in one go**. It refreshes package lists, installs Git, downloads AIAB from GitHub, and runs the installer.
 
 ```bash
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-**Installer নিজে যা করবে:** Termux Package List আপডেট, প্রয়োজনীয় Build Package যাচাই/Install, Shared Storage Permission না থাকলে Permission Setup চেষ্টা, AIAB-এর Private Install Folder-এ ফাইল Copy, `aiab` Launcher তৈরি এবং Builder চালু।
+**What the installer does:** Updates Termux package lists, checks/installs required build packages, attempts Shared Storage permission setup if needed, copies files into AIAB's private install folder, creates the `aiab` launcher, and starts the Builder.
 
-**প্রথমবার Android Permission চাইলে Allow দিন।** Permission না দিলেও Builder-এর Output Folder-এ APK থাকবে; Downloads-এ Copy নাও হতে পারে।
+**Tap Allow if Android requests permission.** Without storage permission, the APK will still be in the Builder's output folder, but it may not be copied to Downloads.
 
-### ধাপে ধাপে ইনস্টল (একসঙ্গে কমান্ড চালাতে না চাইলে)
+### Step-by-Step Installation
 
-**ধাপ ১ — Package তালিকা হালনাগাদ ও Git ইনস্টল**
+**Step 1 — Update packages and install Git**
 
 ```bash
 pkg update -y && pkg install -y git
 ```
 
-**ধাপ ২ — GitHub Repository Clone করুন**
+**Step 2 — Clone the GitHub repository**
 
 ```bash
 git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
 ```
 
-Repository Folder আগে থেকেই থাকলে আবার Clone করবেন না। নিচের Update পদ্ধতি ব্যবহার করুন।
+If the repository folder already exists, do not clone it again. Use the update instructions instead.
 
-**ধাপ ৩ — Installer চালু করুন**
+**Step 3 — Run the installer**
 
 ```bash
 cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
 ```
 
-ইনস্টল শেষে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালানোর কমান্ড:
+The Builder starts automatically after installation. To launch it later:
 
 ```bash
 aiab
 ```
 
+## Build an APK from an Android Project Folder or ZIP: Import by Path
 
-## Android Project Folder বা ZIP থেকে APK Build: Path দিয়ে Project Import
+When building, enter the full path to the project folder or ZIP file in the Builder. No Android Document Picker or Termux:API app/package is required.
 
-Build করার সময় Builder-এ Project Folder অথবা ZIP ফাইলের সম্পূর্ণ Path লিখুন। Android Document Picker বা Termux:API app/package প্রয়োজন নেই।
-
-**Android Download ফোল্ডারের Path সরাসরি দিতে পারবেন:**
+**You can enter an Android Download folder path directly:**
 
 ```text
 /storage/emulated/0/Download/purenote
 /storage/emulated/0/Download/purenote.zip
 ```
 
-AIAB Android Path-কে Termux Shared Storage Path-এ রূপান্তর করে। তাই সাধারণত দীর্ঘ Termux Path লিখতে হয় না।
+AIAB maps Android paths to Termux Shared Storage paths, so you usually do not need to enter a long Termux path.
 
-Folder Path দিলে Builder সেটি সরাসরি ব্যবহার করবে—কোনো ফাইল Copy, Move বা Delete করবে না। ZIP Path দিলে ZIP যাচাই করে AIAB Workspace-এর নতুন numbered folder-এ Extract করবে; Original ZIP এবং আগের Project Folder অক্ষত থাকবে।
+A folder path is used directly—AIAB will not copy, move, or delete its files. A ZIP path is validated and extracted into a new numbered folder in the AIAB Workspace; the original ZIP and previous project folders remain untouched.
 
-**Build-এর নিরাপত্তা:** সরাসরি Project Folder ব্যবহার করলে Gradle/npm সেই Folder-এর ভেতরে Build File তৈরি বা পরিবর্তন করতে পারে। আগে Project Backup নিন, অথবা ZIP Import করে AIAB Workspace-এর Copy থেকে Build করুন। AIAB স্বয়ংক্রিয়ভাবে Original ZIP বা আগের Project Folder মুছে দেয় না।
+**Build safety:** When using a project folder directly, Gradle/npm may create or modify build files inside that folder. Back up the project first, or import a ZIP and build from the copy in the AIAB Workspace. AIAB does not automatically delete the original ZIP or previous project folders.
 
-## Android স্টোরেজ অনুমতি ও সমস্যা সমাধান
+## Android Storage Permissions and Troubleshooting
 
-**প্রথমে Android অনুমতি ঠিক করুন:**
+**First, check Android permissions:**
 
-1. ফোনের **Settings → Apps → Termux** খুলুন।
-2. **Permissions** অথবা **Special app access**-এ যান।
-3. **All files access / Manage all files** অপশন থাকলে Termux-এর জন্য **Allow** করুন। Android Version অনুযায়ী অপশনের নাম আলাদা হতে পারে।
-4. Termux সম্পূর্ণ বন্ধ করে আবার চালু করুন।
+1. Open **Settings → Apps → Termux** on your phone.
+2. Open **Permissions** or **Special app access**.
+3. If **All files access / Manage all files** is available, enable it for Termux. The option name may vary by Android version.
+4. Fully close Termux and reopen it.
 
-এরপর Termux-এ Shared Storage অনুমতি চালু করুন:
+Then enable Termux Shared Storage:
 
 ```bash
 termux-setup-storage
 ```
 
-Android অনুমতির বার্তায় **Allow** চাপুন। এরপর Download Folder-এর Termux Path হবে:
+Tap **Allow** in the Android permission prompt. The Termux path to Downloads will then be:
 
 ```text
 $HOME/storage/shared/Download/
 ```
 
-AIAB-তে `Cannot access project folder` অথবা `Permission denied` দেখালে:
+If AIAB shows `Cannot access project folder` or `Permission denied`:
 
-1. Termux-এ ফোল্ডারে প্রবেশ করা যাচ্ছে কি না পরীক্ষা করুন:
+1. Check whether Termux can enter the folder:
 
    ```bash
    cd "$HOME/storage/shared/Download/purenote" && pwd
    ```
 
-2. `Permission denied` হলে Android **Settings → Apps → Termux → Permissions**-এ Storage/Files Permission দিন। প্রয়োজনে Termux বন্ধ করে আবার চালু করুন।
-3. প্রবেশাধিকার ঠিক হলে AIAB-তে আবার Android Path দিন:
+2. If you get `Permission denied`, grant Storage/Files permission under **Android Settings → Apps → Termux → Permissions**. If needed, close and reopen Termux.
+3. Once access works, enter the Android path in AIAB again:
 
    ```text
    /storage/emulated/0/Download/purenote
    ```
 
-**মনে রাখুন:** Path Mapping শুধু Path রূপান্তর করে; Android Permission Error নিজে থেকে এড়িয়ে যেতে পারে না।
+**Remember:** Path mapping only converts paths; it cannot bypass Android permission errors.
 
-**Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
+**A Termux tool for building Android APK/AAB packages, signing APKs, and verifying signatures.**
 
-## মেনু বিকল্পসমূহ
+## Menu Options
 
-- `[1] Build Release APK` — Release APK তৈরি, ব্যক্তিগত Signing Key দিয়ে সাইন ও যাচাই
-- `[2] Build AAB` — Gradle Release AAB তৈরি ও স্বাক্ষর যাচাই
-- `[3] Sign APK` — APK সাইন করা
-- `[4] Verify APK Signature` — APK-এর স্বাক্ষর যাচাই
-- `[5] Check Build Environment` — Build পরিবেশ পরীক্ষা
-- `[6] Create Signing Key` — APK/AAB Build-এর আগে পুনর্ব্যবহারযোগ্য Release Signing Key তৈরি/যাচাই
-- `[0] Exit` — টুল বন্ধ করা
+- `[1] Build Release APK` — Build a Release APK, sign it with your private Signing Key, and verify it
+- `[2] Build AAB` — Build a Gradle Release AAB and verify its signature
+- `[3] Sign APK` — Sign an APK
+- `[4] Verify APK Signature` — Verify an APK signature
+- `[5] Check Build Environment` — Check the build environment
+- `[6] Create Signing Key` — Create/verify a reusable Release Signing Key before building an APK/AAB
+- `[0] Exit` — Exit the tool
 
-## Android Project বা Web App থেকে Release APK তৈরি
+## Build a Release APK from an Android Project or Web App
 
-`Build APK` অথবা `Build AAB` নির্বাচন করলে Project Folder অথবা ZIP File-এর Path লিখুন। Folder সরাসরি ব্যবহার হবে; ZIP AIAB Workspace-এ Extract হবে।
+Choose **Build APK** or **Build AAB**, then enter the project folder or ZIP path. A folder is used directly; a ZIP is extracted into the AIAB Workspace.
 
-সমর্থিত প্রজেক্টের ধরন:
+Supported project types:
 
-- **Web App:** `package.json` এবং `scripts.build` থাকতে হবে।
-- **Native Android:** `gradlew` এবং `build.gradle` অথবা `build.gradle.kts` থাকতে হবে।
+- **Web App:** Must contain `package.json` and `scripts.build`.
+- **Native Android:** Must contain `gradlew` and `build.gradle` or `build.gradle.kts`.
 
-Google AI Studio থেকে পাওয়া প্রতিটি ZIP সরাসরি APK নয়। Project-এ প্রয়োজনীয় Web অথবা Android Build Structure থাকতে হবে।
+Not every ZIP exported from Google AI Studio is directly an APK. The project must contain the required Web or Android build structure.
 
-## Android SDK Setup: Termux-এ APK ও AAB Build Environment
+## Android SDK Setup: Termux APK and AAB Build Environment
 
-Web APK তৈরির জন্য Android SDK Platform API 35 প্রয়োজন। SDK না থাকলে Tool Setup শুরু করবে।
+Web APK builds require Android SDK Platform API 35. If the SDK is missing, the tool will start setup.
 
-<mark>**📌 এই প্রশ্নটি দেখলে কী করবেন?**</mark>
+<mark>**What should I do when this prompt appears?**</mark>
 
-<mark>`Download and install it now? [Y/n]:` দেখালে **Enter চাপুন** অথবা `Y` লিখে Enter দিন। Download শুরু হলে `[1/3] Downloading official Android SDK Platform 35...` এবং Progress চলা পর্যন্ত অপেক্ষা করুন। Termux বন্ধ করবেন না।</mark>
+<mark>If you see `Download and install it now? [Y/n]:`, press **Enter** or type `Y` and press Enter. Wait while the download starts and the progress message appears, such as `[1/3] Downloading official Android SDK Platform 35...`. Do not close Termux during the download.</mark>
 
-<mark>**মনে রাখুন:** Download-এর জন্য Internet এবং Extract/Install-এর জন্য ফোনে পর্যাপ্ত খালি Storage থাকতে হবে। Download সম্পন্ন হলে SDK Setup শেষ করে Build এগোবে।</mark>
+<mark>**Note:** An Internet connection and sufficient free storage for downloading and extracting are required. After the download completes, SDK setup will finish and the build will continue.</mark>
 
-SDK-এর Path:
+SDK path:
 
 ```text
 $HOME/android-sdk/platforms/android-35/android.jar
 ```
 
-Native Android Build-এর জন্য Android SDK, Java এবং Gradle Wrapper সঠিকভাবে Setup থাকতে হবে।
+Native Android builds require Android SDK, Java, and a correctly configured Gradle Wrapper.
 
-### Gradle SDK Package / License স্বয়ংক্রিয় সমাধান
+## Automatic Gradle SDK Package and License Handling
 
-Native Android Project Build করার সময় Gradle কোনো SDK Package না পাওয়া বা License গ্রহণ না করার ত্রুটি দিলে AIAB স্বয়ংক্রিয়ভাবে:
+If a Native Android build fails because a required SDK package is missing or its license has not been accepted, AIAB automatically:
 
-1. Gradle Log থেকে প্রয়োজনীয় SDK Package ID পড়বে।
-2. Official Google Android Command-line Tools না থাকলে Download করবে এবং SHA-256 Checksum যাচাই করবে।
-3. SDK License Agreement-গুলো sdkmanager দিয়ে Accept করবে।
-4. Gradle-এর চাওয়া Build Tools / Platform Package Install করবে।
-5. একই APK/AAB Build একবার Retry করবে।
+1. Reads the required SDK package ID from the Gradle log.
+2. Downloads official Google Android Command-line Tools if they are not installed, and verifies their SHA-256 checksum.
+3. Accepts SDK license agreements using sdkmanager.
+4. Installs the Build Tools / Platform package requested by Gradle.
+5. Retries the same APK/AAB build once.
 
-**User-কে আলাদা করে sdkmanager Command চালাতে হবে না।** এই Auto-Fix-এর জন্য Internet এবং প্রায় 700 MB বা তার বেশি খালি Storage দরকার হতে পারে, যদি Command-line Tools আগে Install না থাকে। Setup ব্যর্থ হলে সম্পূর্ণ Build Log-এ কারণ দেখাবে; Existing Project, ZIP এবং Signing Key মুছে ফেলা হবে না।
+**You do not need to run sdkmanager commands manually.** This automatic fix may require Internet access and around 700 MB or more of free storage if Command-line Tools are not already installed. If setup fails, the complete Build Log will show the reason; existing projects, ZIP files, and Signing Keys will not be deleted.
 
-## Termux-এ AAPT2 সামঞ্জস্য
+## AAPT2 Compatibility in Termux
 
-Native Android APK/AAB Build-এ Maven-এর Linux AAPT2 Binary Termux/Android ARM64-এ নাও চলতে পারে। AIAB Gradle-কে Termux-এর Native `aapt2` ব্যবহার করতে নির্দেশ দেয়। Installer এটি ইনস্টল ও পরীক্ষা করে; না থাকলে চালান:
+During Native Android APK/AAB builds, Maven's Linux AAPT2 binary may not run on Termux/Android ARM64. AIAB configures Gradle to use Termux's native `aapt2`. The installer checks and installs it; if it is missing, run:
 
 ```bash
 pkg install aapt2
 ```
 
-SDK Metadata Version Warning একাই Build Failure প্রমাণ করে না। Build ব্যর্থ হলে সম্পূর্ণ Gradle Log-এর প্রথম প্রকৃত Error/Exception পরীক্ষা করুন; পরের Shell বা Wrapper Error মূল কারণ নাও হতে পারে।
+An SDK Metadata Version warning alone does not prove that the build failed. If the build fails, inspect the first actual Error/Exception in the complete Gradle Log; a later Shell or Wrapper Error may not be the root cause.
 
-## Build করা Android APK কোথায় Save হবে
+## Where Built Android APKs Are Saved
 
-তৈরি করা APK Builder-এর Output Folder-এ থাকবে:
+Built APKs are stored in the Builder's output folder:
 
 ```text
 $HOME/.ai-studio-app-builder/output/
 ```
 
-স্টোরেজ অনুমতি থাকলে Downloads-এও কপি হবে:
+If storage permission is enabled, they are also copied to Downloads:
 
 ```text
 $HOME/storage/downloads/AI-Studio-App-Builder/
 ```
 
-স্টোরেজ অনুমতি চালু করতে চালান:
+Enable storage access with:
 
 ```bash
 termux-setup-storage
 ```
 
-Build শেষে APK Install অথবা Downloads-এ Save করার Option দেখাবে।
+After the build, AIAB shows an option to install the APK or save it to Downloads.
 
-## আলাদা Signing Key তৈরি
+## Create a Separate Signing Key
 
-প্রধান মেনু থেকে `[6] Create Signing Key` নির্বাচন করুন। Project Build না করেই Release Keystore তৈরি বা আগে থেকে থাকা Keystore যাচাই করতে পারবেন। AIAB-এর পুনর্ব্যবহারযোগ্য Key রাখা হয়:
-
-```text
-$HOME/.ai-studio-app-builder/keys/aiab-release.jks
-```
-
-পরবর্তী APK/AAB Build-এ এই Key Default হিসেবে ব্যবহার হবে। নিজের Keystore থাকলে তার Path দিয়ে নির্বাচন করুন। Key ও Password নিরাপদে Backup রাখুন; GitHub অথবা Project Source-এ Commit করবেন না।
-
-## Build শুরুর আগে Release Signing Key
-
-APK অথবা AAB Build নির্বাচন করে Project Folder/ZIP Path দেওয়ার পর AIAB **Build শুরু হওয়ার আগেই** Signing Setup দেখাবে।
-
-1. আগে থেকে Release Keystore থাকলে তার `.jks` / `.keystore` Path দিন।
-2. Key না থাকলে Keystore Path Prompt-এ Enter চাপুন; AIAB তার Private Workspace-এ Reusable `aiab-release.jks` তৈরি/ব্যবহার করবে।
-3. Keystore Alias এবং Password দিন। নতুন Key তৈরি হলে Alias ও Password Build-এর আগেই নেওয়া হবে।
-4. Key যাচাই/তৈরি সফল হলেই Gradle/Web Build শুরু হবে। Signing Setup ব্যর্থ হলে Build শুরু হবে না।
-
-AIAB-এর ডিফল্ট পুনর্ব্যবহারযোগ্য Key এখানে থাকে:
+Select `[6] Create Signing Key` from the main menu. You can create or verify a Release Keystore without building a project first. AIAB stores its reusable key at:
 
 ```text
 $HOME/.ai-studio-app-builder/keys/aiab-release.jks
 ```
 
-এই একই Default Key একাধিক Project-এ Reuse করা যায়। Key/Password Project Source Folder-এ লেখা হয় না; GitHub-এ কখনো Commit করবেন না। Keystore এবং Password নিরাপদে Backup রাখুন—একই App-এর ভবিষ্যৎ Update-এ একই Signing Identity প্রয়োজন। Native Gradle Release Config-এ Alias (যেমন `upload`) নির্দিষ্ট থাকলে Prompt-এ সেই Alias ব্যবহার করুন। AIAB Build Process-এ `KEYSTORE_PATH`, `STORE_PASSWORD` এবং `KEY_PASSWORD` দেয়; Project-এর Signing Configuration-এ এগুলো ব্যবহার করার ব্যবস্থা থাকতে হবে।
+This key is used by default for later APK/AAB builds. If you have your own Keystore, provide its path. Keep the key and password securely backed up; do not commit them to GitHub or your project source.
 
-## Release Build ও স্বাক্ষর
+## Release Signing Key Before Build
 
-- **Build APK:** Native Gradle Project-এ `assembleRelease` চালায়। Web Project-এ WebView APK তৈরি করে, তারপর ব্যক্তিগত Release Key দিয়ে Sign করে।
-- **Build AAB:** Native Android Gradle Project-এ `bundleRelease` চালায়। Gradle আগে Sign করলে Signature Verify করে; Unsigned হলে AIAB-এর ব্যক্তিগত Release Key দিয়ে Sign করে। Verify ব্যর্থ হলে Downloads-এ Copy করবে না।
-- শুধু Web ZIP থেকে সরাসরি AAB তৈরি হয় না; Android Gradle Project প্রয়োজন।
+After selecting APK or AAB Build and entering the project folder/ZIP path, AIAB displays Signing Setup **before the build starts**.
 
-## Android Release APK Sign ও Signature Verify
+1. If you already have a Release Keystore, enter its `.jks` / `.keystore` path.
+2. If you do not have a key, press Enter at the Keystore Path prompt; AIAB will create/use a reusable `aiab-release.jks` in its private workspace.
+3. Enter the Key Alias and Password. For a newly created key, the Alias and Password are requested before the build.
+4. Gradle/Web Build starts only after the key is successfully verified or created. If Signing Setup fails, the build will not start.
 
-- `[3] Sign APK` দিয়ে APK Sign করুন।
-- `[4] Verify APK Signature` দিয়ে Signature যাচাই করুন।
-- Original APK অপরিবর্তিত থাকে; Signed Copy Output Folder-এ সংরক্ষিত হয়।
-- Keystore ও Password নিরাপদে রাখুন; GitHub-এ Upload করবেন না।
+AIAB's default reusable key is stored here:
 
-## ফোনে Build তৈরি
+```text
+$HOME/.ai-studio-app-builder/keys/aiab-release.jks
+```
 
-Build চলাকালে অন্য App বন্ধ রাখুন। বড় Project-এ বেশি RAM ও Storage লাগতে পারে। Build ব্যর্থ হলে দেখানো Error এবং Log পরীক্ষা করুন।
+The same default key can be reused across multiple projects. The key/password are not written into the project source folder; never commit them to GitHub. Back up the Keystore and password securely—a future update of the same app requires the same Signing Identity. If the Native Gradle Release configuration specifies an Alias (for example, `upload`), use that Alias in the prompt. AIAB provides `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` to the build process; the project's Signing Configuration must be set up to use them.
 
-**নির্মাতা:** আল আমিন  
-**লাইসেন্স:** মালিকানাধীন / সর্বস্বত্ব সংরক্ষিত (কাস্টম, পুনর্বিক্রয় নিষিদ্ধ লাইসেন্স)
+## Release Build and Signing
+
+- **Build APK:** Runs `assembleRelease` for Native Gradle projects. For Web projects, it creates a WebView APK and then signs it with your private Release Key.
+- **Build AAB:** Runs `bundleRelease` for Native Android Gradle projects. If Gradle signs the output, AIAB verifies the signature; if it is unsigned, AIAB signs it with the private Release Key. If verification fails, it will not copy the file to Downloads.
+- A Web ZIP alone cannot directly produce an AAB; an Android Gradle project is required.
+
+## Sign and Verify an Android Release APK
+
+- Use `[3] Sign APK` to sign an APK.
+- Use `[4] Verify APK Signature` to verify its signature.
+- The original APK remains unchanged; the signed copy is saved in the Output Folder.
+- Keep the Keystore and password secure; do not upload them to GitHub.
+
+## Building on a Phone
+
+Close other apps while building. Large projects may require more RAM and storage. If a build fails, review the displayed error and log.
+
+**Developer:** Al Amin  
+**License:** Proprietary / All rights reserved (custom, resale prohibited license)
 
 ---
 
-## যাচাইকৃত Build ফলাফল — PureNote Release APK
+## Verified Build Result — PureNote Release APK
 
 <mark>**BUILD SUCCESSFUL in 1m 38s**</mark>
 
-**Release APK সফলভাবে সাইন করা হয়েছে:**
+**The Release APK was successfully signed:**
 
 <mark>`$HOME/.ai-studio-app-builder/output/purenote-9-release.apk`</mark>
 
-**ফোনের Downloads ফোল্ডারে কপি হয়েছে:**
+**Copied to the phone's Downloads folder:**
 
 <mark>`Download/AI-Studio-App-Builder/purenote-9-release.apk`</mark>
 
-**অবস্থা:** <mark>**RELEASE APK BUILD COMPLETE — Release APK তৈরি সম্পন্ন**</mark>
+**Status:** <mark>**RELEASE APK BUILD COMPLETE**</mark>
 
-এই Build-এর জন্য সরবরাহ করা Gradle Task Output এবং Build Message নিচে অপরিবর্তিত রাখা হয়েছে।
+The supplied Gradle Task Output and Build Messages for this build are preserved below.
 
 ```text
 > Task :app:compileReleaseArtProfile FROM-CACHE
