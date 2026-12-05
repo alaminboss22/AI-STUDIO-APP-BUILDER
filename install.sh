@@ -14,20 +14,8 @@ printf "\\033[1;32m↵ Press ENTER without typing to accept the default choice.\
 printf "\\033[1;36m⏳ Wait for package-list update to finish; keep Termux open.\\033[0m\\n"
 pkg update -y
 
-REQUIRED_PACKAGES=(bash git nodejs-lts openjdk-21 unzip zip curl wget aapt2 apksigner d8)
-MISSING_PACKAGES=()
-for package in "${REQUIRED_PACKAGES[@]}"; do
-  if ! dpkg -s "$package" >/dev/null 2>&1; then
-    MISSING_PACKAGES+=("$package")
-  fi
-done
-
-if [ "${#MISSING_PACKAGES[@]}" -gt 0 ]; then
-  printf '\033[1;36m[SETUP] Installing required packages: %s\033[0m\n' "${MISSING_PACKAGES[*]}"
-  pkg install -y "${MISSING_PACKAGES[@]}"
-else
-  echo "[SETUP] Required Termux packages are already installed."
-fi
+SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+bash "$SOURCE_DIR/scripts/ensure-termux-packages.sh"
 
 # Prepare shared-storage links for APK/Downloads export if not initialized.
 if [ ! -d "$HOME/storage/downloads" ] && command -v termux-setup-storage >/dev/null 2>&1; then
@@ -35,7 +23,6 @@ if [ ! -d "$HOME/storage/downloads" ] && command -v termux-setup-storage >/dev/n
   termux-setup-storage || echo "[INFO] Storage permission skipped; output remains available in AIAB."
 fi
 
-SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 INSTALL_DIR="$HOME/.local/share/ai-studio-app-builder"
 BIN_DIR="$HOME/.local/bin"
 
