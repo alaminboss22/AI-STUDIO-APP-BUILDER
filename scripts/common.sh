@@ -143,11 +143,14 @@ prepare_release_signing(){
   [ -n "$safe_name" ] || safe_name="app"
   default_keystore="$ROOT/keys/aiab-release.jks"
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
-  echo
-  echo "========== RELEASE SIGNING SETUP (BEFORE BUILD) =========="
-  echo "Use an existing keystore, or Enter for AIAB's private key."
-  printf "Default key location:\\n  %s\\n" "$default_keystore"
-  read -r -p "Keystore path (Enter = default): " input_path
+  printf '\n\033[1;36m╭────────────── 🔐 SIGNING SETUP ──────────────╮\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;32m[1]\033[0m \033[1;37mSelect a keystore\033[0m                    \033[1;36m│\033[0m\n'
+  printf '\033[1;36m│\033[0m \033[1;32m[2]\033[0m \033[1;37mEnter = use AIAB default key\033[0m         \033[1;36m│\033[0m\n'
+  printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n'
+  printf '\033[1;33m  📍 DEFAULT KEY LOCATION\033[0m\n'
+  printf '\033[0;37m  %s\033[0m\n\n' "$default_keystore"
+  printf '\033[1;35m  ➜ KEYSTORE PATH \033[0m\033[1;37m(Enter = default): \033[0m'
+  read -r input_path
   if [ -n "$input_path" ]; then
     input_path="${input_path#\"}"; input_path="${input_path%\"}"
     input_path="${input_path#\'}"; input_path="${input_path%\'}"
