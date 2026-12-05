@@ -120,8 +120,14 @@ select_project(){
     error "ZIP extraction failed. Removing only this newly created import folder."
     rm -rf "$dest"; return 1
   fi
-  echo "[SUCCESS] ZIP extracted to workspace: $dest"
-  echo "[INFO] Existing project folders and source ZIP are preserved."
+  printf '\n\\033[1;32m╭────────────── ✅ PROJECT IMPORTED ──────────────╮\\033[0m\\n'
+  printf '\\033[1;32m│ 📄 SOURCE ZIP                                 │\\033[0m\\n'
+  printf '\\033[1;37m│ %s\\033[0m\\n' "$zip_file"
+  printf '\\033[1;32m│ 📁 PROJECT FOLDER                             │\\033[0m\\n'
+  printf '\\033[1;37m│ %s\\033[0m\\n' "$dest"
+  printf '\\033[1;36m├───────────────────────────────────────────────┤\\033[0m\\n'
+  printf '\\033[1;37m│ 🛡️ Original ZIP and previous projects kept.   │\\033[0m\\n'
+  printf '\\033[1;32m╰───────────────────────────────────────────────╯\\033[0m\\n'
   PROJECT="$dest"; PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
 }
 # Stream build output unchanged to log files, while highlighting diagnostic lines
