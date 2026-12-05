@@ -68,9 +68,23 @@ if [ -n "$ANDROID_DIR" ]; then
   # Shared Android storage may not preserve executable bits; invoke Gradle wrapper through Bash.
   export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
   export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-  # Gradle must use its plugin-matched Maven AAPT2. Forcing Termux's
-  # standalone binary can fail with missing libc++ symbols on Android.
-  echo "[AAPT2 FIX] Gradle will use its version-matched AAPT2; no native override."
+  # Google Maven AAPT2 is Linux/glibc; use Android-native Termux ARM64 AAPT2.
+  AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
+  if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
+    echo "[ERROR] Termux ARM64 aapt2 is missing or not executable."
+    echo "[FIX] Run: pkg install aapt2"
+    pause
+    exit 1
+  fi
+  if ! "$AAPT2_BIN" version >/dev/null 2>&1; then
+    echo "[ERROR] Termux aapt2 cannot start; libc++ may be out of sync."
+    echo "[FIX] Run: pkg update && pkg upgrade -y && pkg reinstall aapt2"
+    echo "[INFO] Retry the build after package repair."
+    pause
+    exit 1
+  fi
+  GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
+  echo "[AAPT2 FIX] Using verified Termux ARM64 AAPT2: $AAPT2_BIN"
   # Gradle needs a real SDK directory and platform android.jar, not only sdk.dir.
   if [ ! -s "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
     echo "[SDK SETUP] Android SDK Platform 35 is missing. Starting the project SDK setup..."
@@ -130,7 +144,7 @@ if [ -n "$ANDROID_DIR" ]; then
   for attempt in 1 2 3; do
     echo "[Gradle] Build attempt $attempt/3 (wrapper download timeout: 120 seconds)"
     set +e
-    bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+    bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
     BUILD_STATUS=${PIPESTATUS[0]}
     set -e
     if [ "$BUILD_STATUS" -eq 0 ]; then break; fi
@@ -155,7 +169,7 @@ if [ -n "$ANDROID_DIR" ]; then
       if bash "$SCRIPT_DIR/ensure-sdk-packages.sh" "${SDK_PACKAGES[@]}"; then
         echo "[SDK AUTO-FIX] SDK setup completed. Retrying APK build once..."
         set +e
-        bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+        bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
         BUILD_STATUS=${PIPESTATUS[0]}
         set -e
       else
