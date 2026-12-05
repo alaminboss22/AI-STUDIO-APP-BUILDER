@@ -39,3 +39,13 @@ grep -Fq 'grep -Eqi "Failed to install the following Android SDK packages|licens
   echo "[FAIL] AAB SDK recovery must inspect BUILD_LOG." >&2; exit 1;
 }
 echo "[PASS] APK and AAB recovery inspect their authoritative Gradle logs"
+
+# AAPT2 repair must not upgrade every installed Termux package. Only refresh
+# indexes and reinstall the affected package, preserving the user environment.
+for script in "$APK_SCRIPT" "$AAB_SCRIPT"; do
+  if grep -Eq "pkg[[:space:]]+upgrade" "$script"; then
+    echo "[FAIL] AAPT2 repair must not run a full Termux package upgrade: $script" >&2
+    exit 1
+  fi
+done
+echo "[PASS] AAPT2 recovery avoids full-environment package upgrades"
