@@ -20,6 +20,18 @@ show_exit_screen(){
 
 get_ram_mb(){ awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; elif [ "$r" -lt 6000 ]; then echo "BALANCED"; else echo "STANDARD"; fi; }
+
+# Shared main-screen identity/status block. Every main-menu layout should call
+# this helper so creator, live RAM/mode, and workspace stay visible.
+show_main_header(){
+  local ram="${1:-0}" mode="${2:-UNKNOWN}" workspace="${3:-$ROOT}"
+  printf '\\n\\033[1;36m┌──────────────────────────────────────────┐\\033[0m\\n'
+  printf '\\033[1;35m│          AI STUDIO APP BUILDER          │\\033[0m\\n'
+  printf '\\033[1;36m└──────────────────────────────────────────┘\\033[0m\\n'
+  printf '\\033[1;32m  Created by Al Amin\\033[0m\\n'
+  printf '\\033[1;32m  RAM: %s MB  •  Mode: %s\\033[0m\\n' "$ram" "$mode"
+  printf '\\033[0;36m  Workspace: %s\\033[0m\\n' "$workspace"
+}
 select_project(){
   printf '\n\033[1;36m╭────────────────────────────────────────────╮\033[0m\n'
   printf '\033[1;36m│\033[0m  \033[1;35m📂  PROJECT IMPORT\033[0m                       \033[1;36m│\033[0m\n'
