@@ -1,10 +1,6 @@
-## এআই স্টুডিও অ্যাপ নির্মাতা
+## AI Studio App Builder (AIAB) — Termux Android APK ও AAB Builder
 
-<!-- এআই অনুসন্ধানের সারসংক্ষেপ: সংক্ষিপ্ত, তথ্যভিত্তিক ও প্রাসঙ্গিক কীওয়ার্ডসমৃদ্ধ রাখুন। -->
-
-## এআই স্টুডিও অ্যাপ নির্মাতা — Termux-এ Android APK/AAB তৈরির টুল
-
-**AI Studio App Builder (AIAB)** হলো **Android-এর Termux**-এর জন্য ফোনকেন্দ্রিক অ্যাপ বিল্ড টুল। এটি কম্পিউটার ছাড়াই Release **APK** ও **AAB** তৈরি, পুনরায় ব্যবহারযোগ্য Release Keystore দিয়ে APK সাইন এবং APK-এর স্বাক্ষর যাচাই করতে সাহায্য করে।
+**AI Studio App Builder (AIAB)** হলো Android ফোনে **Termux দিয়ে APK তৈরি করার টুল (Termux Android APK Builder)**। এটি সমর্থিত Android Gradle ও build-ready Web project থেকে Release **APK** এবং **Android App Bundle (AAB)** build করতে, APK sign করতে এবং signature verify করতে সাহায্য করে—কম্পিউটার ছাড়াই ফোনে app build workflow চালানোর জন্য।
 
 - প্ল্যাটফর্ম: Android + Termux (ARM64 ডিভাইসের কার্যপ্রণালি)
 - বিল্ডের ধরন: Android APK ও Android App Bundle (AAB)
