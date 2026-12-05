@@ -110,7 +110,7 @@ else
 fi
 
 # Automatically install SDK packages/licenses reported by Gradle, then retry once.
-if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing" "$LOG"; then
+if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|license[^\n]*(not accepted|not been accepted|agreement)|not accepted[^\n]*license|Failed to install the following Android SDK packages|SDK packages.*missing|Android SDK[^\n]*(license|package)" "$LOG"; then
   mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$LOG" | sort -u)
   if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
     echo "[SDK AUTO-FIX] Gradle reported an SDK license/package issue, but no package IDs were read from its log."
