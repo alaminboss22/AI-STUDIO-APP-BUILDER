@@ -293,7 +293,13 @@ release_sign_apk(){
     [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
     key_pass="$store_pass"
     mkdir -p "$(dirname "$keystore")"
-    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    # Never place secret values in keytool argv; use its environment-password option.
+    export AIAB_FALLBACK_STORE_PASS="$store_pass" AIAB_FALLBACK_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$keystore" -storepass:env AIAB_FALLBACK_STORE_PASS -keypass:env AIAB_FALLBACK_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_FALLBACK_STORE_PASS AIAB_FALLBACK_KEY_PASS store_pass key_pass
+      error "Keystore creation failed."; return 1
+    fi
+    unset AIAB_FALLBACK_STORE_PASS AIAB_FALLBACK_KEY_PASS
     echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
   fi
   mkdir -p "$ROOT/output" "$ROOT/tmp"
