@@ -9,6 +9,7 @@ select_project || { pause; exit 1; }
 LOG="$(log_file)"
 mkdir -p "$ROOT/logs"
 exec > >(tee "$LOG" | highlight_build_errors) 2>&1
+trap 'handle_build_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
 # Find an Android Gradle project inside the selected folder if needed.
 if ! { [ -f "$PROJECT/gradlew" ] && { [ -f "$PROJECT/build.gradle" ] || [ -f "$PROJECT/build.gradle.kts" ]; }; }; then
