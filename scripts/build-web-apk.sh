@@ -293,14 +293,28 @@ cd "$WEB_DIR"
 node -e 'const p=require("./package.json"); if(!p.scripts||!p.scripts.build) { console.error("[ERROR] package.json has no build script."); process.exit(2); }' || { echo "This web project needs a valid npm build script."; pause; exit 1; }
 echo "[1/4] Install project dependencies (single process)"
 npm install --no-audit --no-fund --maxsockets=1
-echo "[2/4] Build web assets using relative paths"
-npm run build -- --base=./
-[ -d dist ] || { echo "[ERROR] dist folder was not generated."; pause; exit 1; }
+echo "[2/4] Build web assets"
+# Vite accepts --base=./; many other web frameworks reject this argument.
+IS_VITE="$(node -e 'const p=require("./package.json"); const d={...(p.dependencies||{}),...(p.devDependencies||{})}; process.stdout.write(Boolean(d.vite || /(^|[ &])vite([ &]|$)/.test(p.scripts?.build||"")) ? "yes" : "no")')"
+if [ "$IS_VITE" = "yes" ]; then
+  npm run build -- --base=./
+else
+  npm run build
+fi
+# Detect common static export directories, including Angular's nested browser output.
+WEB_OUTPUT=""
+for candidate in dist build out; do
+  [ -d "$candidate" ] || continue
+  WEB_INDEX="$(find "$candidate" -maxdepth 5 -type f -name index.html -print -quit 2>/dev/null)"
+  if [ -n "$WEB_INDEX" ]; then WEB_OUTPUT="$(dirname "$WEB_INDEX")"; break; fi
+done
+[ -n "$WEB_OUTPUT" ] || { echo "[ERROR] Build succeeded but no static index.html was found in dist/, build/, or out/."; echo "[INFO] This framework may require a static-export configuration."; pause; exit 1; }
+echo "[INFO] Static web output: $WEB_OUTPUT"
 echo "[3/4] Android WebView wrapper"
 WRAP="$ROOT/tmp/webview-wrapper"
 rm -rf "$WRAP"
 mkdir -p "$WRAP"/{src/com/aiab/web,res/values,assets/www,build}
-cp -a "$WEB_DIR/dist"/. "$WRAP/assets/www"/
+cp -a "$WEB_OUTPUT"/. "$WRAP/assets/www"/
 
 # Give each generated web APK its own package ID and release version.
 APP_BASE="$(basename "$PROJECT")"
