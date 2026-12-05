@@ -31,34 +31,30 @@ while [ -e "$DEST" ]; do
   N=$((N + 1))
 done
 
-mkdir -p "$DEST"
 if [ -d "$INPUT" ]; then
-  cp -a "$INPUT"/. "$DEST"/
+  mkdir -p "$DEST" || { echo "[ERROR] Could not create import destination."; pause; exit 1; }
+  if ! cp -a "$INPUT"/. "$DEST"/; then
+    echo "[ERROR] Folder copy failed. Removing only the new import folder."
+    rm -rf "$DEST"; pause; exit 1
+  fi
 elif [[ "$INPUT" == *.zip || "$INPUT" == *.ZIP ]]; then
-  command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; rmdir "$DEST"; pause; exit 1; }
-  while IFS= read -r ENTRY; do
-    case "$ENTRY" in
-      /*|../*|*/../*|*/..|..|*\\*)
-        echo "[ERROR] Unsafe ZIP entry rejected: $ENTRY"
-        rmdir "$DEST" 2>/dev/null || true
-        pause
-        exit 1
-        ;;
-    esac
-  done < <(unzip -Z1 "$INPUT")
+  command -v unzip >/dev/null 2>&1 || { echo "[ERROR] unzip is missing. Install with: pkg install unzip"; pause; exit 1; }
+  LIST="$ROOT/tmp/import-zip-list-$$.txt"
+  mkdir -p "$ROOT/tmp"
+  if ! validate_zip_archive "$INPUT" "$LIST"; then
+    rm -f "$LIST"; pause; exit 1
+  fi
+  rm -f "$LIST"
+  mkdir -p "$DEST" || { echo "[ERROR] Could not create import destination."; pause; exit 1; }
   if ! unzip -q "$INPUT" -d "$DEST"; then
-    echo "[ERROR] ZIP extraction failed. Removing only the new empty/import folder."
-    rm -rf "$DEST"
-    pause
-    exit 1
+    echo "[ERROR] ZIP extraction failed. Removing only the new import folder."
+    rm -rf "$DEST"; pause; exit 1
   fi
 else
   echo "[ERROR] Unsupported input."
-  rmdir "$DEST" 2>/dev/null || true
   pause
   exit 1
 fi
-
 echo "[SUCCESS] Project imported: $DEST"
 echo "[INFO] Project folder name was selected automatically: $NAME"
 echo "[INFO] Existing project folders and original files were preserved."
