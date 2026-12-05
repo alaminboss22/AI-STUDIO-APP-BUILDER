@@ -93,6 +93,99 @@ Install সফল হলে Builder স্বয়ংক্রিয়ভা�
 aiab
 ```
 
+## নতুন ও অভিজ্ঞ Termux ব্যবহারকারীদের কমান্ড
+
+### নতুন ব্যবহারকারী (প্রথমবার Install)
+
+নতুন Termux হলে একবারে নিচের কমান্ডগুলো ক্রমানুসারে চালান। প্রতিটি ধাপ সফল হলে পরের ধাপে যান।
+
+**ধাপ ১ — Package আপডেট ও Git Install**
+
+```bash
+pkg update -y && pkg upgrade -y && pkg install -y git
+```
+
+**ধাপ ২ — AI Studio App Builder Download**
+
+```bash
+git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
+```
+
+Repository আগে থেকেই থাকলে আবার Clone করবেন না; নিচের Update অংশ ব্যবহার করুন।
+
+**ধাপ ৩ — Project Folder-এ যান ও Installer চালান**
+
+```bash
+cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
+```
+
+Installer-এর নির্দেশনা অনুসরণ করুন। Android Storage Permission চাইলে Allow দিন। Install শেষে চালু করুন:
+
+```bash
+aiab
+```
+
+### অভিজ্ঞ ব্যবহারকারী (দ্রুত Install / Update)
+
+Repository আগে Clone করা থাকলে:
+
+```bash
+cd "$HOME/AI-STUDIO-APP-BUILDER" || exit 1
+git pull --ff-only
+bash install.sh
+aiab
+```
+
+**কমান্ডের কাজ:** `git pull --ff-only` শুধু Fast-forward Update করবে; Local পরিবর্তনের সঙ্গে সংঘর্ষ হলে জোর করে Merge করবে না।
+
+### দ্রুত Run ও Environment Check
+
+```bash
+# Builder চালু
+aiab
+
+# Project Repository-তে প্রবেশ
+cd "$HOME/AI-STUDIO-APP-BUILDER"
+
+# Git-এর বর্তমান অবস্থা দেখুন
+git status --short --branch
+
+# Installed AIAB Version/Files আপডেটের আগে Repository যাচাই
+git log -1 --oneline
+
+# Build Environment পরীক্ষা
+# AIAB Menu থেকে [5] Check Build Environment নির্বাচন করুন
+```
+
+### সাধারণ সমস্যা হলে
+
+**`aiab: command not found`** — Installer পুনরায় চালান:
+
+```bash
+cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
+```
+
+**Repository Folder নেই** — Clone করুন:
+
+```bash
+git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
+```
+
+**Storage Permission সমস্যা** — চালান এবং Android Popup-এ Allow দিন:
+
+```bash
+termux-setup-storage
+```
+
+**Package Mirror/Download সমস্যা** — Termux-এর Repository নির্বাচন করে আবার Update দিন:
+
+```bash
+termux-change-repo
+pkg update
+```
+
+**Build Error** — AIAB Menu থেকে `[5] Check Build Environment` চালান, তারপর Build Log-এর প্রথম প্রকৃত Error পরীক্ষা করুন। Keystore/Password বা Project File মুছে সমস্যা সমাধানের চেষ্টা করবেন না।
+
 ## আপডেট
 
 Builder Menu থেকে আগে `[0] Exit` নির্বাচন করে Termux Prompt-এ ফিরে আসুন। তারপর চালান:
