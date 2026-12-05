@@ -30,16 +30,18 @@ if [ "${AVAILABLE_KB:-0}" -lt 250000 ]; then
   exit 1
 fi
 
-printf "\n\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n"
-printf "\033[1;33m  IMPORTANT: ANDROID SDK PLATFORM %s IS REQUIRED\033[0m\n" "$API_LEVEL"
-printf "\033[1;33m  To continue APK/AAB build, press ENTER or type Y.\033[0m\n"
-printf "\033[1;33m  Type N only if you want to cancel SDK setup.\033[0m\n"
-printf "\033[1;33m  Official Google download: about 60-70 MB.\033[0m\n"
-printf "\033[1;33m  Wait until download and installation finish; keep Termux open.\033[0m\n"
-printf "\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n\n"
-read -r -p $'\033[1;33mDownload and install now? [Y/n] (ENTER = YES): \033[0m' answer
-case "${answer:-Y}" in
-  n|N|no|NO) echo "[CANCELLED] SDK setup skipped."; exit 1 ;;
+printf "\n\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n"
+printf "\033[1;36m📦 ANDROID SDK SETUP\033[0m\n\n"
+printf "\033[1;37mSDK Platform %s is required.\033[0m\n\n" "$API_LEVEL"
+printf "\033[1;32m(↵ Press ENTER) to download and install.\033[0m\n"
+printf "\033[1;37m(C + ENTER to cancel.)\033[0m\n\n"
+printf "\033[1;33m⏳ Downloading: 60–70 MB\033[0m\n"
+printf "\033[1;37mPlease keep Termux open.\033[0m\n"
+printf "\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n\n"
+printf "\033[1;36mYour choice [ENTER = Install / C = Cancel]: \033[0m"
+IFS= read -r answer </dev/tty
+case "\${answer:-Y}" in
+  c|C|n|N|no|NO) echo "[CANCELLED] SDK setup cancelled."; exit 1 ;;
 esac
 
 rm -rf "$TEMP_DIR"
