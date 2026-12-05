@@ -63,6 +63,26 @@ validate_zip_archive(){
   return 0
 }
 
+
+# Normalize paths typed into prompts so README's Android paths work in every
+# workflow, including APK signing, verification, and project import.
+normalize_user_path(){
+  local path="${1:-}"
+  path="${path#"${path%%[![:space:]]*}"}"
+  path="${path%"${path##*[![:space:]]}"}"
+  if [[ "$path" == \"*\" ]]; then path="${path:1:${#path}-2}"; fi
+  if [[ "$path" == \'*\' ]]; then path="${path:1:${#path}-2}"; fi
+  case "$path" in
+    "~") path="$HOME" ;;
+    "~/"*) path="$HOME/${path:2}" ;;
+    "\$HOME") path="$HOME" ;;
+    "\$HOME/"*) path="$HOME/${path:6}" ;;
+    "/storage/emulated/0/"*) path="$HOME/storage/shared/${path#"/storage/emulated/0/"}" ;;
+    "/sdcard/"*) path="$HOME/storage/shared/${path#"/sdcard/"}" ;;
+  esac
+  printf '%s' "$path"
+}
+
 select_project(){
   PROJECT_SELECTION_BACK=0
   printf '\n\033[1;37mChoose Path: ZIP file / Folder\033[0m\n'
