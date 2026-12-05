@@ -91,3 +91,12 @@ if grep -Fq ' -storepass "$store_pass" -keypass "$key_pass" ' "$COMMON_SCRIPT"; 
   echo "[FAIL] Fallback keystore passwords are exposed in keytool argv." >&2; exit 1;
 fi
 echo "[PASS] Fallback signing keeps passwords out of process arguments"
+
+# ZIP import must check live free storage and retain a 300 MiB reserve.
+grep -Fq 'reserve_kb=307200' "$COMMON_SCRIPT" || {
+  echo "[FAIL] ZIP import must retain the defined free-storage reserve." >&2; exit 1;
+}
+grep -Fq 'total_kb -le "$((available_kb - reserve_kb))"' "$COMMON_SCRIPT" || {
+  echo "[FAIL] ZIP import must compare expanded archive size with available storage." >&2; exit 1;
+}
+echo "[PASS] ZIP import prevents storage exhaustion"
