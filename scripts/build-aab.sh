@@ -28,7 +28,15 @@ fi
 
 command -v jarsigner >/dev/null 2>&1 || { echo "[ERROR] jarsigner is missing. Install OpenJDK 21."; pause; exit 1; }
 echo "[INFO] Android Gradle project: $PROJECT"
-GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "$PROJECT"/app/build.gradle "$PROJECT"/app/build.gradle.kts 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+# Read only Gradle files that exist (Groovy or Kotlin DSL).
+GRADLE_FILES=()
+for gradle_file in "$PROJECT/app/build.gradle" "$PROJECT/app/build.gradle.kts"; do
+  [ -f "$gradle_file" ] && GRADLE_FILES+=("$gradle_file")
+done
+GRADLE_ALIAS=""
+if [ "${#GRADLE_FILES[@]}" -gt 0 ]; then
+  GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "${GRADLE_FILES[@]}" 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1 || true)"
+fi
 [ -n "$GRADLE_ALIAS" ] || GRADLE_ALIAS="upload"
 prepare_release_signing "$(basename "$PROJECT")" "$GRADLE_ALIAS" || { pause; exit 1; }
 echo "[INFO] Build the release bundle; if unsigned, AIAB will sign it with your private release key."
