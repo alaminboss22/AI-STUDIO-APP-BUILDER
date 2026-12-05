@@ -72,7 +72,7 @@ printf "║ ↵ STEP 2: Press ENTER (do not type).\n"
 printf "║ 🛡️ This keeps your current repository file.\n"
 printf "║ ⏳ STEP 3: Wait; do not close Termux.\n"
 printf "╚════════════════════════════════════════╝\n\n"
-  pkg update && pkg upgrade -y && pkg reinstall aapt2 -y || {
+  pkg update -y && pkg reinstall aapt2 -y || {
     echo "[ERROR] Automatic AAPT2 package repair failed. Check network/repository and retry."
     pause
     exit 1
