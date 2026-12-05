@@ -49,6 +49,9 @@ fi
 
 if [ -n "$ANDROID_DIR" ]; then
   echo "[DETECTED] Native Android Gradle project: $ANDROID_DIR"
+  GRADLE_ALIAS="$(grep -hE 'keyAlias[[:space:]]*=' "$ANDROID_DIR"/app/build.gradle "$ANDROID_DIR"/app/build.gradle.kts 2>/dev/null | sed -nE 's/.*keyAlias[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
+  [ -n "$GRADLE_ALIAS" ] || GRADLE_ALIAS="upload"
+  prepare_release_signing "$(basename "$PROJECT")" "$GRADLE_ALIAS" || { pause; exit 1; }
   command -v java >/dev/null || { echo "[ERROR] Java is missing. Install OpenJDK 21."; pause; exit 1; }
   # Shared Android storage may not preserve executable bits; invoke Gradle wrapper through Bash.
   export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
@@ -262,6 +265,7 @@ if [ -z "$WEB_DIR" ]; then
 fi
 
 echo "[DETECTED] Web project: $WEB_DIR"
+prepare_release_signing "$(basename "$PROJECT")" "aiab-release" || { pause; exit 1; }
 for c in node npm aapt2 javac d8 apksigner; do command -v "$c" >/dev/null || { echo "[ERROR] Missing required command: $c"; pause; exit 1; }; done
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 ANDROID_JAR="$SDK/android.jar"
