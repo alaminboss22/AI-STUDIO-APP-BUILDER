@@ -94,7 +94,10 @@ select_project(){
   printf '\033[1;34m│ ✓ Existing projects and ZIPs are preserved.\033[0m\n'
   printf '\033[1;36m╰──────────────────────────────────────────────╯\033[0m\n\n'
   local project_path
-  printf '\\n\\033[1;35m  📦 PROJECT PATH\\033[0m\\n'\n  printf '\\033[1;37m  Enter the full path to your project folder or ZIP file.\\033[0m\\n'\n  printf '\\033[1;34m  Example: /storage/emulated/0/Download/my-project.zip\\033[0m\\n'\n  read -r -p $'\\033[1;35m  ➜  SOURCE PATH: \\033[0m' project_path
+  printf '\n\033[1;35m  📦 PROJECT PATH\033[0m\n'
+  printf '\033[1;37m  Enter the full path to your project folder or ZIP file.\033[0m\n'
+  printf '\033[1;34m  Example: /storage/emulated/0/Download/my-project.zip\033[0m\n'
+  read -r -p $'\033[1;35m  ➜  SOURCE PATH: \033[0m' project_path
   project_path="${project_path#\"}"; project_path="${project_path%\"}"
   project_path="${project_path#\'}"; project_path="${project_path%\'}"
   project_path="${project_path#"${project_path%%[![:space:]]*}"}"
