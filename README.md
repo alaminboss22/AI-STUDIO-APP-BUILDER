@@ -152,6 +152,22 @@ termux-setup-storage
 
 বিল্ড শেষে APK Install অথবা Downloads-এ Save করার অপশন দেখাবে।
 
+## Build-এর আগে Release Signing Key
+
+APK অথবা AAB build নির্বাচন করে project folder/ZIP path দেওয়ার পর AIAB **build শুরু হওয়ার আগেই** signing setup দেখাবে।
+
+1. আগে থেকে release keystore থাকলে তার `.jks` / `.keystore` path দিন।
+2. না থাকলে keystore path prompt-এ Enter চাপুন; AIAB private workspace-এ project-নাম অনুযায়ী signing key তৈরি/ব্যবহার করবে।
+3. Keystore alias ও password দিন। নতুন key তৈরি করলে alias এবং password build-এর আগে নেওয়া হবে।
+4. Key যাচাই/তৈরি সফল হলেই Gradle/Web build শুরু হবে। Signing setup ব্যর্থ হলে build চালু হবে না।
+
+AIAB-managed key সংরক্ষণ হয়:
+
+```text
+$HOME/.ai-studio-app-builder/keys/<project>-release.jks
+```
+
+Key/password project source folder-এ লেখা হয় না এবং GitHub-এ commit করা হয় না। Keystore ও password-এর নিরাপদ backup রাখুন—একই app-এর ভবিষ্যৎ update-এ একই signing identity দরকার হতে পারে। Native Gradle project-এর release config যদি alias নির্দিষ্ট করে (যেমন `upload`), prompt-এ সেই alias-ই ব্যবহার করুন। AIAB `KEYSTORE_PATH`, `STORE_PASSWORD`, এবং `KEY_PASSWORD` build process-এ সরবরাহ করে; project-এর signing configuration-এ সেগুলো গ্রহণ করার ব্যবস্থা থাকতে হবে।
 ## Release ও সাইনিং
 
 - **Build APK:** Native Gradle প্রজেক্টে `assembleRelease` চালায়। Web প্রজেক্টে WebView APK তৈরি করে, এরপর ব্যক্তিগত release key দিয়ে সাইন করে।
