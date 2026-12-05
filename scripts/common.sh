@@ -90,6 +90,19 @@ select_project(){
   PROJECT="$dest"; PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
 }
 
+# Stream build output unchanged to log files, while highlighting diagnostic lines
+# in the terminal. The original message text is never rewritten.
+highlight_build_errors(){
+  awk '{
+    line=$0; lower=tolower(line);
+    if (lower ~ /(error|failed|failure|exception|fatal|traceback|could not|permission denied|no such file|not found|undefined reference|cannot find symbol)/)
+      printf "\\033[1;31m%s\\033[0m\\n", line;
+    else
+      print line;
+    fflush();
+  }'
+}
+
 log_file(){ echo "$ROOT/logs/build-$(date +%Y%m%d-%H%M%S).log"; }
 
 # Sign an APK with a private release key; never modify the source APK.
