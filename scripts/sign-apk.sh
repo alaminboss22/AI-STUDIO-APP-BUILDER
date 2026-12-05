@@ -25,9 +25,14 @@ if [ ! -f "$KEYSTORE" ]; then
     printf '\n'
     if [ "${#STORE_PASS}" -lt 6 ]; then echo "[ERROR] Password must contain at least 6 characters."; unset STORE_PASS; pause; exit 1; fi
     mkdir -p "$(dirname "$KEYSTORE")"
-    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$STORE_PASS" -keypass "$STORE_PASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio App Builder, O=Al Amin, C=BD"; then
-      echo "[ERROR] Keystore creation failed."; unset STORE_PASS; pause; exit 1
+    # Keep passwords out of process arguments; keytool reads them from the
+    # inherited environment instead of exposing them through process listings.
+    export AIAB_SIGN_STORE_PASS="$STORE_PASS" AIAB_SIGN_KEY_PASS="$STORE_PASS"
+    if ! keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass:env AIAB_SIGN_STORE_PASS -keypass:env AIAB_SIGN_KEY_PASS -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio App Builder, O=Al Amin, C=BD"; then
+      unset AIAB_SIGN_STORE_PASS AIAB_SIGN_KEY_PASS STORE_PASS
+      echo "[ERROR] Keystore creation failed."; pause; exit 1
     fi
+    unset AIAB_SIGN_STORE_PASS AIAB_SIGN_KEY_PASS
     ;;
   *) echo "[CANCELLED] No keystore created. APK was not changed."; pause; exit 0 ;;
   esac

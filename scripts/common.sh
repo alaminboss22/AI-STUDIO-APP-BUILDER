@@ -54,12 +54,34 @@ validate_zip_archive(){
       case "$part" in ..|.) error "Unsafe ZIP path component rejected: $entry"; return 1 ;; esac
     done
   done < "$listing"
-  if command -v zipinfo >/dev/null 2>&1 && zipinfo -l "$archive" 2>/dev/null | awk 'substr($1,1,1)=="l"{found=1} END{exit !found}'; then
+  # Fail closed if ZIP metadata inspection is unavailable. A symlink entry
+  # can escape the import directory on some extractors/filesystems.
+  command -v zipinfo >/dev/null 2>&1 || {
+    error "zipinfo is required to safely inspect ZIP entry types."; return 1;
+  }
+  if ! zipinfo -l "$archive" >/dev/null 2>&1; then
+    error "Cannot inspect ZIP entry metadata."; return 1
+  fi
+  if zipinfo -l "$archive" 2>/dev/null | awk 'substr($1,1,1)=="l"{found=1} END{exit !found}'; then
     error "ZIP contains symbolic links; extraction blocked."; return 1
   fi
   total="$(unzip -l "$archive" 2>/dev/null | awk '/^[[:space:]]*[0-9]+[[:space:]]/{sum+=$1} END{printf "%.0f",sum}')"
   [ -n "$total" ] || total=0
   [ "$total" -le 2147483648 ] || { error "ZIP expands beyond 2 GiB safety limit."; return 1; }
+
+  # On-phone storage is limited. Retain 300 MiB for Android/Termux operation.
+  local available_kb reserve_kb total_kb
+  available_kb="$(df -Pk "$ROOT/projects" 2>/dev/null | awk 'NR==2 {print $4}')"
+  reserve_kb=307200
+  total_kb=$(( (total + 1023) / 1024 ))
+  [ "${available_kb:-0}" -gt "$reserve_kb" ] || {
+    error "Insufficient free storage; keep at least 300 MiB free before importing."
+    return 1
+  }
+  [ "$total_kb" -le "$((available_kb - reserve_kb))" ] || {
+    error "ZIP expands to about $((total_kb / 1024)) MiB, but available storage must leave a 300 MiB reserve."
+    return 1
+  }
   return 0
 }
 
@@ -293,7 +315,13 @@ release_sign_apk(){
     [ "$(expr length "$store_pass")" -ge 6 ] || { error "Password must be at least 6 characters."; unset store_pass; return 1; }
     key_pass="$store_pass"
     mkdir -p "$(dirname "$keystore")"
-    keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$store_pass" -keypass "$key_pass" -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD" || { error "Keystore creation failed."; unset store_pass key_pass; return 1; }
+    # Never place secret values in keytool argv; use its environment-password option.
+    export AIAB_FALLBACK_STORE_PASS="$store_pass" AIAB_FALLBACK_KEY_PASS="$key_pass"
+    if ! keytool -genkeypair -noprompt -keystore "$keystore" -storepass:env AIAB_FALLBACK_STORE_PASS -keypass:env AIAB_FALLBACK_KEY_PASS -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AI Studio Release, O=AIAB, C=BD"; then
+      unset AIAB_FALLBACK_STORE_PASS AIAB_FALLBACK_KEY_PASS store_pass key_pass
+      error "Keystore creation failed."; return 1
+    fi
+    unset AIAB_FALLBACK_STORE_PASS AIAB_FALLBACK_KEY_PASS
     echo "[IMPORTANT] Back up the keystore and password. Losing them may prevent future app updates."
   fi
   mkdir -p "$ROOT/output" "$ROOT/tmp"
