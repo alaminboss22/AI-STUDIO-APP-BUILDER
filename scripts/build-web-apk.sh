@@ -199,7 +199,7 @@ if [ -n "$ANDROID_DIR" ]; then
     export PATH="$JAVA_HOME/bin:$PATH"
     echo "[SDK FIX] Verified JAVA_HOME=$JAVA_HOME"
     "$JAVA_HOME/bin/java" -version
-    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version || {
+    bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version || {
       echo "[ERROR] sdkmanager cannot start with the detected Java runtime."
       pause
       exit 1
@@ -212,10 +212,10 @@ if [ -n "$ANDROID_DIR" ]; then
       exit 1
     fi
     echo "[SDK FIX] Accepting Android SDK licenses..."
-    yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+    yes | bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
     echo "[SDK FIX] Installing packages requested by this project:"
     printf '  - %s\n' "${SDK_PACKAGES[@]}"
-    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
+    bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleRelease after SDK setup"
     bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
   elif [ "$BUILD_STATUS" -ne 0 ]; then
