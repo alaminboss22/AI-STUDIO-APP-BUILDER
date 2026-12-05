@@ -88,8 +88,10 @@ bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --version
 PACKAGES=()
 for package_id in "$@"; do
   case "$package_id" in
-    platform-tools) ;;\n    build-tools\\;*|platforms\\;*|cmdline-tools\\;*)
-      [[ "$package_id" =~ ^(build-tools|platforms|cmdline-tools)\\;[A-Za-z0-9._-]+$ ]] || {
+    platform-tools) ;;
+    build-tools\;*|platforms\;*|cmdline-tools\;*)
+      package_version="${package_id#*;}"
+      [[ "$package_version" =~ ^[A-Za-z0-9._-]+$ ]] || {
         error "Invalid SDK package ID rejected: $package_id"; exit 2;
       }
       ;;
