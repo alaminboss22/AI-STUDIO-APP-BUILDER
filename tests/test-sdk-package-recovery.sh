@@ -81,3 +81,13 @@ if grep -Fq ' -storepass "$STORE_PASS" -keypass "$STORE_PASS" ' "$SIGN_SCRIPT"; 
   echo "[FAIL] Keystore passwords are exposed in keytool process arguments." >&2; exit 1;
 fi
 echo "[PASS] Signing-key creation keeps passwords out of process arguments"
+
+# Common fallback signing must also keep keytool passwords out of argv.
+COMMON_SCRIPT="$REPO_ROOT/scripts/common.sh"
+grep -Fq ' -storepass:env AIAB_FALLBACK_STORE_PASS -keypass:env AIAB_FALLBACK_KEY_PASS ' "$COMMON_SCRIPT" || {
+  echo "[FAIL] Fallback key generation must use environment password references." >&2; exit 1;
+}
+if grep -Fq ' -storepass "$store_pass" -keypass "$key_pass" ' "$COMMON_SCRIPT"; then
+  echo "[FAIL] Fallback keystore passwords are exposed in keytool argv." >&2; exit 1;
+fi
+echo "[PASS] Fallback signing keeps passwords out of process arguments"
