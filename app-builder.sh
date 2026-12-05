@@ -53,16 +53,10 @@ while true; do
     printf '\033[1;37m  %s\033[0m\n' "$title"
     printf '\033[1;33m╰───────────────────────────────────────╯\033[0m\n\n'
 
+    # Run the original action script directly so prompts, stdin, build logs,
+    # signing flow and all existing return codes remain intact.
     "$SCRIPT_DIR/scripts/$script"
     action_status=$?
-
-    printf '\n\033[1;36m╭──────────── ACTION SESSION ────────────╮\033[0m\n'
-    if [ "$action_status" -eq 0 ]; then
-      printf '\033[1;32m│  ✓ Action returned successfully       │\033[0m\n'
-    else
-      printf '\033[1;31m│  ✗ Action exited with status %s       │\033[0m\n' "$action_status"
-    fi
-    printf '\033[1;36m╰───────────────────────────────────────╯\033[0m\n'
     return "$action_status"
   }
   case "$choice" in
