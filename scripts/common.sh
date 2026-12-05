@@ -210,7 +210,7 @@ prepare_release_signing(){
     printf '\033[1;37mKey Location: %s\033[0m\n' "$KEYSTORE_PATH"
     printf '\033[1;37mAlias: %s\033[0m\n' "$AIAB_SIGNING_ALIAS"
     printf '\033[1;33mEnter saved key password (input is hidden):\033[0m\n> '
-    IFS= read -r -s store_pass
+    IFS= read -r -s store_pass </dev/tty
     printf '\n'
     key_pass="$store_pass"
     export AIAB_CHECK_STORE="$store_pass"
@@ -230,7 +230,7 @@ prepare_release_signing(){
     printf '\033[1;37mType N then ENTER to cancel this build.\033[0m\n'
     printf '\n'
     printf 'Create new AIAB signing key? [Y/n]: '
-    read -r answer
+    IFS= read -r answer </dev/tty
     case "$answer" in
       ""|y|Y|yes|YES|Yes) ;;
       *) error "Signing setup cancelled. No key was created."; return 1 ;;
@@ -247,7 +247,7 @@ prepare_release_signing(){
     printf '\\n'
     while :; do
       printf '\\033[1;36m🔐 Password (hidden) — type, then press ENTER (↵): \\033[0m'
-      IFS= read -r -s store_pass
+      IFS= read -r -s store_pass </dev/tty
       printf '\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
       error "Password must be at least 6 characters. Try again."
