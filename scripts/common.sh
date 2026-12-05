@@ -145,8 +145,9 @@ prepare_release_signing(){
   mkdir -p "$ROOT/keys" || { error "Cannot create private signing-key folder: $ROOT/keys"; return 1; }
   echo
   echo "========== RELEASE SIGNING SETUP (BEFORE BUILD) =========="
-  echo "Enter an existing .jks/.keystore path, or press Enter to use/create AIAB's private key."
-  read -r -p "Keystore path [$default_keystore]: " input_path
+  echo "Use an existing keystore, or Enter for AIAB's private key."
+  printf "Default key location:\\n  %s\\n" "$default_keystore"
+  read -r -p "Keystore path (Enter = default): " input_path
   if [ -n "$input_path" ]; then
     input_path="${input_path#\"}"; input_path="${input_path%\"}"
     input_path="${input_path#\'}"; input_path="${input_path%\'}"
