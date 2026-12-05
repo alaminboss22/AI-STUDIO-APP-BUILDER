@@ -65,14 +65,14 @@ while true; do
     # or shared-storage permissions do not preserve executable bits.
     local workflow="$SCRIPT_DIR/scripts/$script"
     if [ ! -f "$workflow" ]; then
-      printf "\033[1;31m[ERROR] Workflow script not found: %s\033[0m\\n" "$workflow"
+      printf "\033[1;31m[ERROR] Workflow script not found: %s\033[0m\n" "$workflow"
       pause
       return 1
     fi
     bash "$workflow"
     action_status=$?
     if [ "$action_status" -ne 0 ]; then
-      printf "\033[1;31m[ERROR] Action exited with code %s.\033[0m\\n" "$action_status"
+      printf "\033[1;31m[ERROR] Action exited with code %s.\033[0m\n" "$action_status"
       pause
     fi
     return "$action_status"
