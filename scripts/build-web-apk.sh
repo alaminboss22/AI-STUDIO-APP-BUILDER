@@ -53,6 +53,16 @@ if [ -n "$ANDROID_DIR" ]; then
   # Shared Android storage may not preserve executable bits; invoke Gradle wrapper through Bash.
   export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
   export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+  # Use Termux's ARM64-native AAPT2 instead of the incompatible Linux Maven binary.
+  AAPT2_BIN="$(command -v aapt2 2>/dev/null || true)"
+  if [ -z "$AAPT2_BIN" ] || [ ! -x "$AAPT2_BIN" ]; then
+    echo "[ERROR] Termux-native AAPT2 is missing or not executable."
+    echo "[FIX] Run: pkg install aapt2"
+    pause
+    exit 1
+  fi
+  GRADLE_AAPT2_OVERRIDE="-Pandroid.aapt2FromMavenOverride=$AAPT2_BIN"
+  echo "[AAPT2 FIX] Using Termux native AAPT2: $AAPT2_BIN"
   # Gradle needs a real SDK directory and platform android.jar, not only sdk.dir.
   if [ ! -s "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
     echo "[SDK SETUP] Android SDK Platform 35 is missing. Starting the project SDK setup..."
@@ -112,7 +122,7 @@ if [ -n "$ANDROID_DIR" ]; then
   for attempt in 1 2 3; do
     echo "[Gradle] Build attempt $attempt/3 (wrapper download timeout: 120 seconds)"
     set +e
-    bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+    bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
     BUILD_STATUS=${PIPESTATUS[0]}
     set -e
     if [ "$BUILD_STATUS" -eq 0 ]; then break; fi
@@ -218,7 +228,7 @@ if [ -n "$ANDROID_DIR" ]; then
     printf '  - %s\n' "${SDK_PACKAGES[@]}"
     bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "${SDK_PACKAGES[@]}"
     echo "[2/2] Retry Gradle assembleRelease after SDK setup"
-    bash ./gradlew --no-daemon --max-workers=1 assembleRelease 2>&1 | tee -a "$BUILD_LOG"
+    bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" assembleRelease 2>&1 | tee -a "$BUILD_LOG"
   elif [ "$BUILD_STATUS" -ne 0 ]; then
     if grep -Eqi "Keystore file .* not found for signing config .releaseConfig." "$BUILD_LOG"; then
       echo "[ERROR] This project requires a Gradle release keystore that is not configured/found."
