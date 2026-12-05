@@ -10,7 +10,7 @@
 
 Android File Picker ব্যবহার করে ZIP ইমপোর্ট করার আগে F-Droid থেকে **Termux** এবং এর সহায়ক **Termux:API** অ্যাপ ইনস্টল করুন:
 
-- [Termux — F-Droid](https://f-droid.org/packages/com.termux/)
+- [Termux APK — Direct Download](https://f-droid.org/repo/com.termux_1002.apk)
 - [Termux:API — F-Droid](https://f-droid.org/packages/com.termux.api/)
 
 Termux-এর ভেতরে API কমান্ড প্যাকেজটি ইনস্টল করুন:
