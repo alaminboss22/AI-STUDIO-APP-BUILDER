@@ -59,7 +59,8 @@ for sdk_package in "build-tools/36.0.0" "platforms/android-36.1"; do
     printf "\\033[1;32m  ✓  Installed: %s\\033[0m\\n" "$sdk_package"
   else
     printf "\\033[1;33m  !  Project SDK package pending: %s\\033[0m\\n" "$sdk_package"
-    printf "\\033[1;37m     Gradle will trigger automatic install/license setup.\\033[0m\\n"\n    sdk_pending=$((sdk_pending + 1))
+    printf "\\033[1;37m     Gradle will trigger automatic install/license setup.\\033[0m\\n"
+sdk_pending=$((sdk_pending + 1))
   fi
 done
 printf '\n\033[1;33m╭────────────── PROJECT ACCESS ──────────────╮\033[0m\n'
