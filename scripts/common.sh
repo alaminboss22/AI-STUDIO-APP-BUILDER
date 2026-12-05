@@ -246,7 +246,7 @@ prepare_release_signing(){
     printf '\033[1;33m🛡️ Keep your password and key safe for future app updates.\033[0m\n'
     printf '\n'
     while :; do
-      printf '\\033[1;36m🔐 Password (hidden) — type, then press ENTER (↵): \\033[0m'
+      printf '\033[1;36m🔐 Password (hidden; 6+ characters) — type, then press ENTER (↵): \033[0m'
       IFS= read -r -s store_pass </dev/tty
       printf '\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
