@@ -116,7 +116,7 @@ select_project(){
     rm -rf "$dest"; return 1
   fi
   printf '\033[1;32m[SUCCESS] Project imported: %s\033[0m\n' "$dest"
-  printf '\033[1;37m[INFO] Original ZIP and previous projects kept.\033[0m\n"
+  printf '\033[1;37m[INFO] Original ZIP and previous projects kept.\033[0m\n'
   PROJECT="$dest"
   PROJECT="$(cd "$PROJECT" && pwd)" || { error "Imported project folder is unavailable."; return 1; }
 }
@@ -139,7 +139,7 @@ highlight_build_errors(){
     line=$0
     lower=tolower(line)
     if (lower ~ /error|failed|failure|exception|fatal|traceback|could not|permission denied|no such file|not found|undefined reference|cannot find symbol/)
-      printf "%s\\n", line
+      printf "%s\n", line
     else
       print line
     fflush()
