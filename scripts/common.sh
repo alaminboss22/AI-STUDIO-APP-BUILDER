@@ -221,15 +221,26 @@ prepare_release_signing(){
     fi
     unset AIAB_CHECK_STORE
   else
-    printf '\033[1;31m✗ AIAB key NOT FOUND\033[0m\n'
-    printf '\033[1;37mCreate a new AIAB signing key? [Y/n]: \033[0m'
+    printf '\n'
+    printf '\033[1;31m🔑 STEP 1/3: AIAB signing key was not found.\033[0m\n'
+    printf '\033[1;37mA first-time Termux install needs its own release key.\033[0m\n'
+    printf '\033[1;33mThis key is used to sign your APK/AAB. Keep it safe.\033[0m\n'
+    printf '\033[1;36m👉 STEP 2/3: Create a new signing key now?\033[0m\n'
+    printf '\033[1;32mType Y then press ENTER to create it.\033[0m\n'
+    printf '\033[1;37mType N then ENTER to cancel this build.\033[0m\n'
+    printf '\n'
+    printf 'Create new AIAB signing key? [Y/n]: '
     read -r answer
     case "$answer" in
       ""|y|Y|yes|YES|Yes) ;;
       *) error "Signing setup cancelled. No key was created."; return 1 ;;
     esac
+    printf '\n\033[1;36m🔐 STEP 3/3: Create a password (at least 6 characters).\033[0m\n'
+    printf '\033[1;37mPassword input is hidden; type it and press ENTER.\033[0m\n'
+    printf '\033[1;37mThen enter the same password again if asked.\033[0m\n'
     while :; do
-      read -r -s -p $'\033[1;33mCreate password (6+ characters, hidden): \033[0m' store_pass
+      printf 'New signing-key password (hidden): '
+      IFS= read -r -s store_pass
       printf '\n'
       if [ "$(expr length "$store_pass")" -ge 6 ]; then break; fi
       error "Password must be at least 6 characters. Try again."
@@ -244,7 +255,8 @@ prepare_release_signing(){
     fi
     unset AIAB_NEW_STORE_PASS AIAB_NEW_KEY_PASS
     printf '\033[1;32m✓ New signing key created.\033[0m\n'
-    printf '\033[1;33mSave a secure backup of the key and password.\033[0m\n'
+    printf '\033[1;36m📍 Key file: %s\033[0m\n' "$KEYSTORE_PATH"
+    printf '\033[1;33m🛡️ Back up this file and password securely.\033[0m\n'
   fi
   export KEYSTORE_PATH STORE_PASSWORD="$store_pass" KEY_PASSWORD="$key_pass"
   export AIAB_SIGNING_ALIAS AIAB_SIGNING_READY=1
