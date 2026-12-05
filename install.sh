@@ -33,12 +33,12 @@ if [ ! -d "$HOME/storage/downloads" ] && command -v termux-setup-storage >/dev/n
 fi
 
 if ! command -v termux-storage-get >/dev/null 2>&1; then
-  echo
-  printf '\033[1;33m[NOTICE] Install the Android Termux:API companion app from F-Droid:\033[0m\n'
-  echo "https://f-droid.org/packages/com.termux.api/"
-  echo "Then reopen Termux. The termux-api package will be installed by this setup."
+  echo "[WARNING] termux-storage-get command is still missing after package setup."
 fi
-
+echo
+echo "[ONE-TIME ANDROID APP] Install the Termux:API companion APK in Android if not installed:"
+echo "https://f-droid.org/repo/com.termux.api_1002.apk"
+echo "After installing the companion app, close and reopen Termux before using the ZIP picker."
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
 INSTALL_DIR="$HOME/.local/share/ai-studio-app-builder"
 BIN_DIR="$HOME/.local/bin"
