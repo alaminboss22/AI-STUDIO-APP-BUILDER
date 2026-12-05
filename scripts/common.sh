@@ -207,7 +207,8 @@ prepare_release_signing(){
   if [ -f "$KEYSTORE_PATH" ]; then
     printf '\033[1;32m✓ AIAB key FOUND\033[0m\n'
     printf '\033[1;37mKey: %s  |  Alias: %s\033[0m\n' "$(basename "$KEYSTORE_PATH")" "$AIAB_SIGNING_ALIAS"
-    read -r -s -p $'\033[1;33mSaved key password (hidden): \033[0m' store_pass
+    printf '\033[1;33mEnter saved key password (input is hidden):\033[0m\n> '
+    IFS= read -r -s store_pass
     printf '\n'
     key_pass="$store_pass"
     export AIAB_CHECK_STORE="$store_pass"
