@@ -40,12 +40,25 @@ select_project(){
   mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
   local picker_zip="$ROOT/tmp/selected-project-$(date +%Y%m%d-%H%M%S)-$$.zip"
   echo "[INFO] Opening Android File Picker. Choose your project ZIP."
-  if ! termux-storage-get "$picker_zip"; then
-    error "File Picker cancelled or failed. No project was imported."
-    rm -f "$picker_zip"
+  local picker_error="$ROOT/tmp/picker-error-$.txt" picker_status=0
+  # Some Termux:API builds emit a compatibility warning even after copying.
+  # The destination file, not the command exit code, confirms the result.
+  termux-storage-get "$picker_zip" 2>"$picker_error" || picker_status=$?
+  if [ -s "$picker_zip" ]; then
+    if [ "$picker_status" -ne 0 ] || [ -s "$picker_error" ]; then
+      echo "[INFO] Termux:API reported a compatibility message; the ZIP was copied."
+    fi
+  else
+    error "File Picker cancelled or failed. No ZIP was copied."
+    if [ -s "$picker_error" ]; then
+      echo "========== PICKER TECHNICAL OUTPUT =========="
+      cat "$picker_error"
+      echo "========== END PICKER TECHNICAL OUTPUT =========="
+    fi
+    rm -f "$picker_zip" "$picker_error"
     return 1
   fi
-  [ -s "$picker_zip" ] || { error "Picker returned an empty or missing file."; rm -f "$picker_zip"; return 1; }
+  rm -f "$picker_error"
   PROJECT="$picker_zip"
   echo "[SUCCESS] Selected ZIP copied into AIAB private storage."
 
