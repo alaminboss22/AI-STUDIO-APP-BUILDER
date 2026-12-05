@@ -45,15 +45,16 @@ $HOME/storage/downloads/purenote.zip
 
 ## ইনস্টলেশন
 
-Termux-এ নিচের কমান্ডগুলো চালান:
+নতুন Termux ইনস্টলেও প্রথমে শুধু Git ইনস্টল করে repository clone করুন। এরপর `install.sh` নিজে package list update করবে, প্রয়োজনীয় build packages ইনস্টল করবে, shared-storage setup চালাবে (Android permission চাইলে Allow দিন), launcher তৈরি করবে এবং Builder চালু করবে।
 
 ```bash
-pkg update
-pkg install git bash nodejs-lts openjdk-21 unzip zip
+pkg install git -y
 git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
 cd AI-STUDIO-APP-BUILDER
 bash install.sh
 ```
+
+**একবারের Android app setup:** ZIP File Picker-এর জন্য Termux:API companion app F-Droid থেকে ইনস্টল থাকতে হবে। Installer এটি detect করে লিংক দেখাবে; Android app-টি `pkg` দিয়ে ইনস্টল করা যায় না। Termux-এর `termux-api` package setup-এর সময় স্বয়ংক্রিয়ভাবে ইনস্টল হবে।
 
 ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
