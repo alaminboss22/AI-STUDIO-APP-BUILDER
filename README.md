@@ -1,5 +1,46 @@
 # AI Studio App Builder
 
+<!-- AI-search overview: keep this concise, factual, and keyword-rich. -->
+
+# AI Studio App Builder — Android APK/AAB Builder for Termux
+
+**AI Studio App Builder (AIAB)** is a phone-first Android build tool for **Termux on Android**. It helps users build release **APK** and **AAB** files, sign APKs with a reusable release keystore, and verify APK signatures—without needing a computer.
+
+- Platform: Android + Termux (ARM64 device workflow)
+- Build formats: Android APK and Android App Bundle (AAB)
+- Project input: local Android project folders or ZIP archives, including projects stored in Downloads
+- Signing: reusable release keystore, APK signing, and signature verification
+- Setup: shell installer and the `aiab` terminal launcher
+- Repository: https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER
+
+<p align="center">
+  <img src="assets/branding/AI-Studio-App-Builder-Dashboard.webp" alt="AI Studio App Builder terminal dashboard running in Termux on an Android phone" width="90%">
+</p>
+
+### Quick start
+
+```bash
+pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd "$HOME/AI-STUDIO-APP-BUILDER" && bash install.sh
+```
+
+Run the builder later with:
+
+```bash
+aiab
+```
+
+### First-run screenshots and phone workflow
+
+The documented Android workflow shown by the project author is:
+
+1. When Android asks **“Allow Termux to access photos, media, and files on your device?”**, tap **Allow**. This enables Termux shared-storage access; it is an Android permission dialog, not an AIAB error.
+2. For a ZIP stored in the phone's Download folder, use its Android path, for example `/storage/emulated/0/Download/purenote.zip`. The file manager's Properties screen can be used to copy/check the exact path.
+3. After installation, the AIAB terminal menu displays build and signing actions, including **Build Release APK**, **Build AAB**, **Sign APK**, **Verify APK Signature**, **Check Build Environment**, and **Create Signing Key**.
+
+These screenshots illustrate the permission, project-file path, and main-menu steps. Grant storage permission only to the Termux app you installed and trust.
+
+---
+
 <p align="center">
   <img src="assets/branding/AI-Studio-App-Builder-Dashboard.webp" alt="এআই স্টুডিও অ্যাপ নির্মাতা" width="100%">
 </p>
