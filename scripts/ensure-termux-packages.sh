@@ -39,6 +39,11 @@ for package in "${!PACKAGE_COMMANDS[@]}"; do
   done
 done
 
+if [ "${#INSTALL[@]}" -gt 0 ] || [ "${#REINSTALL[@]}" -gt 0 ]; then
+  echo "[TERMUX AUTO-SETUP] Refreshing package indexes before dependency repair..."
+  pkg update -y
+fi
+
 if [ "${#INSTALL[@]}" -gt 0 ]; then
   echo "[TERMUX AUTO-SETUP] Installing required packages: ${INSTALL[*]}"
   pkg install -y "${INSTALL[@]}"
