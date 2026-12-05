@@ -1,22 +1,54 @@
 #!/data/data/com.termux/files/usr/bin/bash
 source "$(dirname "$0")/common.sh"
-echo "========== REQUIREMENT CHECK =========="
-echo "RAM: $(get_ram_mb) MB ($(ram_mode "$(get_ram_mb)"))"
-echo "Free storage:"
+
+clear 2>/dev/null || true
+RAM="$(get_ram_mb)"
+MODE="$(ram_mode "$RAM")"
+printf '\033[1;36m╭────────────── 🧰 SYSTEM CHECK ──────────────╮\033[0m\n'
+printf '\033[1;36m│\033[0m \033[1;35mAI STUDIO APP BUILDER\033[0m                    \033[1;36m│\033[0m\n'
+printf '\033[1;36m╰─────────────────────────────────────────────╯\033[0m\n'
+printf '\033[1;32m  👤 Created by Al Amin\033[0m\n'
+printf '\033[1;32m  🧠 RAM: %s MB  •  Mode: %s\033[0m\n' "$RAM" "$MODE"
+printf '\033[1;36m  📁 Workspace:\033[0m\n  %s\n\n' "$ROOT"
+
+printf '\033[1;33m╭────────────── DEVICE STATUS ────────────────╮\033[0m\n'
+printf '\033[1;37m  💾 STORAGE AVAILABLE\033[0m\n'
 df -h "$HOME" | tail -1
+printf '\n\033[1;33m╭────────────── BUILD TOOLS ─────────────────╮\033[0m\n'
+missing=0
 for c in bash git curl unzip zip node npm java javac keytool jarsigner aapt2 d8 apksigner zipalign termux-storage-get; do
-  if command -v "$c" >/dev/null 2>&1; then echo "[OK] $c: $(command -v "$c")"; else echo "[MISSING] $c"; fi
+  if command -v "$c" >/dev/null 2>&1; then
+    printf '\033[1;32m  ✓  %-20s\033[0m \033[0;37m%s\033[0m\n' "$c" "$(command -v "$c")"
+  else
+    printf '\033[1;31m  ✗  MISSING: %s\033[0m\n' "$c"
+    missing=$((missing + 1))
+  fi
 done
-SDK="${ANDROID_HOME:-$HOME/android-sdk}"
-echo "Android SDK: $SDK"
+
+SDK="\${ANDROID_HOME:-$HOME/android-sdk}"
+printf '\n\033[1;33m╭────────────── ANDROID SDK ──────────────────╮\033[0m\n'
+printf '\033[1;36m  📦 SDK PATH\033[0m\n  %s\n' "$SDK"
 if [ -s "$SDK/platforms/android-35/android.jar" ]; then
-  echo "[OK] Android SDK Platform 35: $SDK/platforms/android-35/android.jar"
+  printf '\033[1;32m  ✓  Android Platform 35 detected\033[0m\n'
 elif [ -s "$SDK/android.jar" ]; then
-  echo "[OK] Legacy android.jar: $SDK/android.jar"
+  printf '\033[1;32m  ✓  Legacy android.jar detected\033[0m\n'
 else
-  echo "[MISSING] Android SDK Platform (android.jar)"
-  echo "Select Build APK; SDK setup starts automatically if needed."
+  printf '\033[1;31m  ✗  Android SDK Platform missing\033[0m\n'
+  printf '\033[1;37m  ℹ  Select Build APK to start SDK setup.\033[0m\n'
+  missing=$((missing + 1))
 fi
-echo "Termux:API Android companion app must also be installed separately for the File Picker."
-echo "Direct APK: https://f-droid.org/repo/com.termux.api_1002.apk"\necho "Note: Requirements vary by project and Android build method."
+
+printf '\n\033[1;33m╭────────────── ANDROID INTEGRATION ─────────╮\033[0m\n'
+printf '\033[1;37m  📲 Termux:API companion app is required\033[0m\n'
+printf '\033[1;37m     for the Android File Picker feature.\033[0m\n'
+printf '\033[1;36m  🔗 F-Droid APK:\033[0m\n  https://f-droid.org/repo/com.termux.api_1002.apk\n'
+printf '\n\033[1;34m  Note: Requirements depend on the project\033[0m\n'
+printf '\033[1;34m  and the selected Android build method.\033[0m\n'
+printf '\n'
+if [ "$missing" -gt 0 ]; then
+  printf '\033[1;33m  ⚠  Missing command / SDK item count: %s\033[0m\n' "$missing"
+else
+  printf '\033[1;32m  ✓  All listed build requirements found.\033[0m\n'
+fi
+printf '\n'
 pause
