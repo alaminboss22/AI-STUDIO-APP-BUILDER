@@ -96,7 +96,7 @@ highlight_build_errors(){
   awk '{
     line=$0; lower=tolower(line);
     if (lower ~ /(error|failed|failure|exception|fatal|traceback|could not|permission denied|no such file|not found|undefined reference|cannot find symbol)/)
-      printf "\\033[1;31m%s\\033[0m\\n", line;
+      printf "\033[1;31m%s\033[0m\n", line;
     else
       print line;
     fflush();
