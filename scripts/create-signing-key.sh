@@ -3,7 +3,6 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-clear 2>/dev/null || true
 RAM_MB="$(get_ram_mb)"
 MODE="$(ram_mode "$RAM_MB")"
 printf '\033[1;36m╭──────────────────────────────────────╮\033[0m\n'
