@@ -111,3 +111,12 @@ grep -Fq 'SOURCE_REAL" = "$PROJECTS_REAL' "$IMPORT_SCRIPT" || {
   echo "[FAIL] Import must reject the projects root as its own source." >&2; exit 1;
 }
 echo "[PASS] Folder import storage and recursive-copy guards"
+
+# ZIP extraction must fail closed if symlink metadata tooling is absent or broken.
+grep -Fq 'zipinfo is required to safely inspect ZIP entry types.' "$COMMON_SCRIPT" || {
+  echo "[FAIL] ZIP import must require metadata inspection before extraction." >&2; exit 1;
+}
+grep -Fq 'Cannot inspect ZIP entry metadata.' "$COMMON_SCRIPT" || {
+  echo "[FAIL] ZIP import must reject unreadable ZIP metadata." >&2; exit 1;
+}
+echo "[PASS] ZIP import fails closed when entry-type inspection is unavailable"
