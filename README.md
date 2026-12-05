@@ -68,7 +68,7 @@ $HOME/storage/shared/Download/
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
 ```
 
-Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8` এবং `apksigner` install/check করবে। `zipalign` Termux package list-এ নেই, তাই installer এটি `pkg install` দিয়ে install করার চেষ্টা করে না। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
+Installer automatically checks/installs Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8`, and `apksigner`. `zipalign` is optional for AIAB's current signing flow and is shown as optional in Environment Check. Existing packages are not needlessly reinstalled.
 
 ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
@@ -131,7 +131,7 @@ Native Android APK/AAB build-এ Maven-এর Linux AAPT2 binary Termux/Android 
 pkg install aapt2
 ```
 
-তারপর Release APK/AAB build আবার চালান। SDK XML version 4 warning সাধারণত metadata-version warning; AAPT2 daemon-এর shell syntax error-ই এই build failure-এর কারণ.
+SDK metadata-version warnings alone do not prove a build failure. If a build fails, inspect the first real error/exception in the full Gradle log; a later shell or wrapper error may not be the root cause.
 
 ## APK কোথায় সংরক্ষিত হবে
 
@@ -170,17 +170,17 @@ $HOME/.ai-studio-app-builder/keys/aiab-release.jks
 APK অথবা AAB build নির্বাচন করে project folder/ZIP path দেওয়ার পর AIAB **build শুরু হওয়ার আগেই** signing setup দেখাবে।
 
 1. আগে থেকে release keystore থাকলে তার `.jks` / `.keystore` path দিন।
-2. না থাকলে keystore path prompt-এ Enter চাপুন; AIAB private workspace-এ project-নাম অনুযায়ী signing key তৈরি/ব্যবহার করবে।
+2. If no key exists, press Enter at the keystore-path prompt; AIAB creates/uses the shared reusable `aiab-release.jks` in its private workspace.
 3. Keystore alias ও password দিন। নতুন key তৈরি করলে alias এবং password build-এর আগে নেওয়া হবে।
 4. Key যাচাই/তৈরি সফল হলেই Gradle/Web build শুরু হবে। Signing setup ব্যর্থ হলে build চালু হবে না।
 
-AIAB-managed key সংরক্ষণ হয়:
+AIAB's default reusable key is stored at:
 
 ```text
-$HOME/.ai-studio-app-builder/keys/<project>-release.jks
+$HOME/.ai-studio-app-builder/keys/aiab-release.jks
 ```
 
-Key/password project source folder-এ লেখা হয় না এবং GitHub-এ commit করা হয় না। Keystore ও password-এর নিরাপদ backup রাখুন—একই app-এর ভবিষ্যৎ update-এ একই signing identity দরকার হতে পারে। Native Gradle project-এর release config যদি alias নির্দিষ্ট করে (যেমন `upload`), prompt-এ সেই alias-ই ব্যবহার করুন। AIAB `KEYSTORE_PATH`, `STORE_PASSWORD`, এবং `KEY_PASSWORD` build process-এ সরবরাহ করে; project-এর signing configuration-এ সেগুলো গ্রহণ করার ব্যবস্থা থাকতে হবে।
+This same default key is reusable across projects. The key/password are not written into the project source folder; never commit them to GitHub. Back up the keystore and password securely—future updates to the same app need the same signing identity. If a native Gradle release config specifies an alias (such as `upload`), use that alias at the prompt. AIAB provides `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` to the build process; the project's signing configuration must be set up to use them.
 ## Release ও সাইনিং
 
 - **Build APK:** Native Gradle প্রজেক্টে `assembleRelease` চালায়। Web প্রজেক্টে WebView APK তৈরি করে, এরপর ব্যক্তিগত release key দিয়ে সাইন করে।
