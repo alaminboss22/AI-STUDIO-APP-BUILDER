@@ -1,6 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 source "$(dirname "$0")/common.sh"
 
+# Attempt a non-destructive package repair before reporting the environment.
+if ! bash "$(dirname "$0")/ensure-termux-packages.sh"; then
+  printf "\\033[1;33m  !  Automatic package repair could not complete; continuing diagnostics.\\033[0m\\n"
+fi
+
 RAM="$(get_ram_mb)"
 MODE="$(ram_mode "$RAM")"
 printf '\033[1;36m╭────────────── 🧰 SYSTEM CHECK ──────────────╮\033[0m\n'
