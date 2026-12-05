@@ -30,9 +30,30 @@ ram_mode(){ local r="${1:-0}"; if [ "$r" -lt 3000 ]; then echo "LOW-RAM SAFE"; e
 select_project(){
   echo "Projects in workspace:"
   find "$ROOT/projects" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
-  printf '\033[1;36mEnter project folder path OR ZIP file path: \033[0m'
+  printf '\033[1;36mProject folder/ZIP path (or type PICK for Android File Picker): \033[0m'
   read -r PROJECT
   [ -n "$PROJECT" ] || { error "No project path entered."; return 1; }
+
+  # Android's Termux:API picker selects files (ZIP), not directories.
+  if [[ "${PROJECT^^}" == "PICK" ]]; then
+    command -v termux-storage-get >/dev/null 2>&1 || {
+      error "Android File Picker command is missing."
+      echo "[FIX] Install Termux:API app from F-Droid, then run: pkg install termux-api -y"
+      return 1
+    }
+    mkdir -p "$ROOT/tmp" || { error "Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
+    local picker_zip="$ROOT/tmp/selected-project-$(date +%Y%m%d-%H%M%S).zip"
+    echo "[INFO] Android File Picker will open. Select your project ZIP file."
+    if ! termux-storage-get "$picker_zip"; then
+      error "File Picker cancelled or failed. No project was imported."
+      rm -f "$picker_zip"
+      return 1
+    fi
+    [ -s "$picker_zip" ] || { error "Picker returned an empty or missing file."; rm -f "$picker_zip"; return 1; }
+    PROJECT="$picker_zip"
+    echo "[SUCCESS] Selected file copied to AIAB private storage: $PROJECT"
+  fi
+
   PROJECT="${PROJECT/#\~/$HOME}"
   if [[ "$PROJECT" != /* ]]; then PROJECT="$PWD/$PROJECT"; fi
 
