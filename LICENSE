@@ -1,17 +1,47 @@
-MIT License
+AI STUDIO APP BUILDER — PROPRIETARY SOURCE CODE LICENSE
+Copyright (c) 2026 Al Amin. All rights reserved.
 
-Copyright (c) 2026 Al Amin
+NOTICE: THIS PROJECT IS NOT LICENSED UNDER THE MIT LICENSE OR ANY
+OTHER OPEN-SOURCE LICENSE.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. OWNERSHIP
+The original source code, project-specific scripts, documentation, and
+original assets created for AI Studio App Builder are protected by
+copyright and remain the exclusive property of Al Amin, except for
+third-party materials that are separately identified and governed by
+their own licenses.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. NO PERMISSION GRANTED
+Except for viewing the repository through GitHub and rights that cannot
+lawfully be restricted, no permission or license is granted to use,
+copy, reproduce, modify, adapt, publish, distribute, sublicense, or
+create derivative works from this project's copyrighted materials.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+3. STRICT COMMERCIAL RESTRICTION
+No person or organization other than the copyright owner may, without
+the copyright owner's prior written permission:
+- sell, resell, rent, or commercially distribute this source code;
+- include it in a paid product, service, application, or competing
+  app-builder;
+- publish, redistribute, or offer modified, rebranded, or derivative
+  versions for commercial or non-commercial use;
+- claim authorship, ownership, or endorsement of this project.
+
+4. PERMISSION REQUESTS
+Any exception must be expressly granted in a written agreement signed
+or confirmed by Al Amin. Silence, public repository access, or a GitHub
+fork does not constitute such permission.
+
+5. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT OWNER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+6. THIRD-PARTY MATERIALS
+This notice does not override licenses for third-party libraries,
+tools, dependencies, or assets included in or used by the project.
+Those materials remain subject to their respective license terms.
+
+All rights not expressly granted are reserved.
