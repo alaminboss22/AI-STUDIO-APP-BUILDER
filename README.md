@@ -34,18 +34,24 @@ aiab
 The documented Android workflow shown by the project author is:
 
 1. When Android asks **“Allow Termux to access photos, media, and files on your device?”**, tap **Allow**. This enables Termux shared-storage access; it is an Android permission dialog, not an AIAB error.
+
+<p align="center">
+  <img src="assets/screenshots/01-storage-permission.jpg" alt="Termux storage permission" width="85%">
+</p>
 2. For a ZIP stored in the phone's Download folder, use its Android path, for example `/storage/emulated/0/Download/purenote.zip`. The file manager's Properties screen can be used to copy/check the exact path.
+
+<p align="center">
+  <img src="assets/screenshots/02-file-path-guide.jpg" alt="Android ZIP file path guide" width="85%">
+</p>
 3. After installation, the AIAB terminal menu displays build and signing actions, including **Build Release APK**, **Build AAB**, **Sign APK**, **Verify APK Signature**, **Check Build Environment**, and **Create Signing Key**.
+
+<p align="center">
+  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder main menu" width="85%">
+</p>
 
 These screenshots illustrate the permission, project-file path, and main-menu steps. Grant storage permission only to the Termux app you installed and trust.
 
 ---
-
-<p align="center">
-  <img src="assets/screenshots/01-storage-permission.jpg" alt="Termux storage permission" width="32%">
-  <img src="assets/screenshots/02-file-path-guide.jpg" alt="Android ZIP file path guide" width="32%">
-  <img src="assets/screenshots/03-aiab-main-menu.jpg" alt="AI Studio App Builder main menu" width="32%">
-</p>
 
 **Termux-এ Android APK/AAB তৈরি, APK সাইন এবং স্বাক্ষর যাচাই করার টুল।**
 
