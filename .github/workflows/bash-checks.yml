@@ -20,3 +20,6 @@ jobs:
       - name: Functional release-artifact selection tests
         shell: bash
         run: bash tests/test-artifact-selection.sh
+      - name: SDK package auto-recovery regression tests
+        shell: bash
+        run: bash tests/test-sdk-package-recovery.sh
