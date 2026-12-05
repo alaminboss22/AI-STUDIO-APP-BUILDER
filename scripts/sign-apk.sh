@@ -10,10 +10,10 @@ command -v apksigner >/dev/null 2>&1 || { echo "[ERROR] apksigner is missing. Ru
 command -v keytool >/dev/null 2>&1 || { echo "[ERROR] keytool is missing. Install OpenJDK."; pause; exit 1; }
 read -r -p $'\033[1;35m➜ APK FILE PATH: \033[0m' APK
 [ "$APK" = "0" ] && exit 0
-APK="${APK/#\~/$HOME}"
+APK="$(normalize_user_path "$APK")"
 [ -s "$APK" ] || { echo "[ERROR] APK file not found: $APK"; pause; exit 1; }
 read -r -p "Keystore path (leave blank to create/use default release key): " KEYSTORE
-KEYSTORE="${KEYSTORE/#\~/$HOME}"
+KEYSTORE="$(normalize_user_path "$KEYSTORE")"
 if [ -z "$KEYSTORE" ]; then KEYSTORE="$ROOT/keys/aiab-release.jks"; fi
 if [ ! -f "$KEYSTORE" ]; then
   echo "[INFO] No keystore found at: $KEYSTORE"
@@ -41,6 +41,7 @@ else
 fi
 KEY_PASS="${KEY_PASS:-$STORE_PASS}"
 mkdir -p "$ROOT/output" "$ROOT/tmp"
+RESULT=0
 NAME="$(basename "$APK")"
 BASE="${NAME%.*}"
 SIGNED="$ROOT/output/$BASE-signed.apk"
@@ -59,7 +60,9 @@ if printf "%s\\n%s\\n" "$STORE_PASS" "$KEY_PASS" | apksigner sign --ks "$KEYSTOR
   fi
 else
   echo "[ERROR] Signing or signature verification failed. Source APK remains unchanged."
+  RESULT=1
 fi
 rm -f "$TEMP"
 unset STORE_PASS KEY_PASS
 pause
+exit "$RESULT"
