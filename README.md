@@ -68,7 +68,7 @@ $HOME/storage/shared/Download/
 pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
 ```
 
-Installer automatically checks/installs Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8`, and `apksigner`. `zipalign` is optional for AIAB's current signing flow and is shown as optional in Environment Check. Existing packages are not needlessly reinstalled.
+Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, `aapt2`, `d8` এবং `apksigner` install/check করবে। `zipalign` বর্তমান AIAB signing flow-এর optional dependency; Environment Check-এ এটি optional হিসেবে দেখানো হয়। আগে থেকে থাকা packages অকারণে পুনরায় install করা হয় না।
 
 ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
@@ -131,7 +131,7 @@ Native Android APK/AAB build-এ Maven-এর Linux AAPT2 binary Termux/Android 
 pkg install aapt2
 ```
 
-SDK metadata-version warnings alone do not prove a build failure. If a build fails, inspect the first real error/exception in the full Gradle log; a later shell or wrapper error may not be the root cause.
+SDK metadata-version warning একাই build failure প্রমাণ করে না। Build ব্যর্থ হলে full Gradle log-এর প্রথম প্রকৃত error/exception পরীক্ষা করুন; পরের shell বা wrapper error মূল কারণ নাও হতে পারে।
 
 ## APK কোথায় সংরক্ষিত হবে
 
