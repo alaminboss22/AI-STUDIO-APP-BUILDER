@@ -43,18 +43,22 @@ $HOME/storage/downloads/purenote.zip
 
 তারপরও access না পেলে Android-এর **Settings → Apps → Termux → Permissions**-এ গিয়ে ফাইল/স্টোরেজ অনুমতি দিন এবং আবার চেষ্টা করুন।
 
-## ইনস্টলেশন
+## Fresh Termux Setup (প্রথমবার)
 
-নতুন Termux ইনস্টলেও প্রথমে শুধু Git ইনস্টল করে repository clone করুন। এরপর `install.sh` নিজে package list update করবে, প্রয়োজনীয় build packages ইনস্টল করবে, shared-storage setup চালাবে (Android permission চাইলে Allow দিন), launcher তৈরি করবে এবং Builder চালু করবে।
+নতুন/রিসেট Termux-এ নিচের পুরো command একবার paste করে চালান। প্রথমে Git install হবে, repository clone হবে, তারপর installer package list update করে প্রয়োজনীয় build/runtime packages install করবে, storage permission setup করবে, launcher বসাবে এবং Builder চালু করবে।
 
 ```bash
-pkg install git -y
-git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git
-cd AI-STUDIO-APP-BUILDER
-bash install.sh
+pkg update -y && pkg install -y git && git clone https://github.com/alaminboss22/AI-STUDIO-APP-BUILDER.git && cd AI-STUDIO-APP-BUILDER && bash install.sh
 ```
 
-**একবারের Android app setup:** ZIP File Picker-এর জন্য Termux:API companion app F-Droid থেকে ইনস্টল থাকতে হবে। Installer এটি detect করে লিংক দেখাবে; Android app-টি `pkg` দিয়ে ইনস্টল করা যায় না। Termux-এর `termux-api` package setup-এর সময় স্বয়ংক্রিয়ভাবে ইনস্টল হবে।
+Installer স্বয়ংক্রিয়ভাবে Bash, Git, Node.js/npm, OpenJDK 21, unzip/zip, curl/wget, Termux:API command package, `aapt2`, `d8`, `apksigner` এবং `zipalign` install/check করবে। আগে থেকে থাকা packages পুনরায় install করার চেষ্টা করে না।
+
+**একবার Android-এ হাতে install করতে হবে:** Termux এবং Termux:API companion APK। Android app-টি `pkg` দিয়ে install করা যায় না; APK download করে Android installer-এ Install দিন।
+
+- [Termux APK — Direct Download](https://f-droid.org/repo/com.termux_1002.apk)
+- [Termux:API APK — Direct Download](https://f-droid.org/repo/com.termux.api_1002.apk)
+
+Installer Termux-এর `termux-api` package install করবে। Android permission prompt এলে **Allow** দিন। Termux:API app install করার পর Termux বন্ধ করে আবার খুলুন।
 
 ইনস্টলেশন সফল হলে Builder স্বয়ংক্রিয়ভাবে চালু হবে। পরে চালাতে:
 
