@@ -24,6 +24,25 @@ fi
 BASE="$(printf '%s' "$BASE" | tr -cd 'A-Za-z0-9._-')"
 [ -n "$BASE" ] || BASE="ImportedProject"
 
+# Preflight folder imports too: copying a large directory can fill the phone.
+if [ -d "$INPUT" ]; then
+  SOURCE_REAL="$(cd "$INPUT" && pwd -P)"
+  PROJECTS_REAL="$(cd "$ROOT/projects" && pwd -P)"
+  if [ "$SOURCE_REAL" = "$PROJECTS_REAL" ] || [[ "$PROJECTS_REAL" == "$SOURCE_REAL/"* ]]; then
+    echo "[ERROR] Import source contains the AIAB projects destination; choose one project folder instead."
+    pause
+    exit 1
+  fi
+  SOURCE_KB="$(du -sk "$SOURCE_REAL" 2>/dev/null | awk '{print $1}')"
+  AVAILABLE_KB="$(df -Pk "$ROOT/projects" 2>/dev/null | awk 'NR==2 {print $4}')"
+  RESERVE_KB=307200
+  if [ -z "$SOURCE_KB" ] || [ -z "$AVAILABLE_KB" ] || [ "$AVAILABLE_KB" -le "$RESERVE_KB" ] || [ "$SOURCE_KB" -gt "$((AVAILABLE_KB - RESERVE_KB))" ]; then
+    echo "[ERROR] Folder import exceeds safe free storage. Keep at least 300 MiB available."
+    pause
+    exit 1
+  fi
+fi
+
 # Avoid overwriting existing projects; create a numbered folder automatically.
 NAME="$BASE"
 DEST="$ROOT/projects/$NAME"
