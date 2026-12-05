@@ -72,7 +72,41 @@ fi
   exit 1
 }
 cd "$PROJECT"
-bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease
+BUILD_STATUS=0
+if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
+  BUILD_STATUS=0
+else
+  BUILD_STATUS=$?
+fi
+
+# Automatically install SDK packages/licenses reported by Gradle, then retry once.
+if [ "$BUILD_STATUS" -ne 0 ] && grep -Eqi "licen[cs]es have not been accepted|Failed to install the following Android SDK packages|SDK packages.*missing" "$LOG"; then
+  mapfile -t SDK_PACKAGES < <(grep -oE "(build-tools|platforms|platform-tools|cmdline-tools);[A-Za-z0-9._-]+" "$LOG" | sort -u)
+  if [ "${#SDK_PACKAGES[@]}" -eq 0 ]; then
+    echo "[SDK AUTO-FIX] Gradle reported an SDK license/package issue, but no package IDs were read from its log."
+    echo "[INFO] Full log: $LOG"
+  else
+    echo "[SDK AUTO-FIX] Gradle requested SDK packages not ready on this device:"
+    printf "  • %s\n" "${SDK_PACKAGES[@]}"
+    if bash "$SCRIPT_DIR/ensure-sdk-packages.sh" "${SDK_PACKAGES[@]}"; then
+      echo "[SDK AUTO-FIX] Packages installed and licenses accepted. Retrying AAB build once..."
+      if bash ./gradlew --no-daemon --max-workers=1 "$GRADLE_AAPT2_OVERRIDE" bundleRelease; then
+        BUILD_STATUS=0
+      else
+        BUILD_STATUS=$?
+      fi
+    else
+      echo "[SDK AUTO-FIX] Automatic SDK setup failed; see the messages above and full build log."
+    fi
+  fi
+fi
+
+if [ "$BUILD_STATUS" -ne 0 ]; then
+  echo "[ERROR] Gradle AAB build failed after SDK auto-fix/retry."
+  echo "[INFO] Full log: $LOG"
+  pause
+  exit "$BUILD_STATUS"
+fi
 
 AAB="$(select_gradle_release_artifact aab "$PROJECT")" || { pause; exit 1; }
 [ -s "$AAB" ] || { echo "[ERROR] Selected release AAB is missing or empty: $AAB"; pause; exit 1; }
