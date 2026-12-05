@@ -40,7 +40,7 @@ printf "\033[1;37mPlease keep Termux open.\033[0m\n"
 printf "\033[1;33m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\033[0m\n\n"
 printf "\033[1;36mYour choice [ENTER = Install / C = Cancel]: \033[0m"
 IFS= read -r answer </dev/tty
-case "\${answer:-Y}" in
+case "${answer:-Y}" in
   c|C|n|N|no|NO) echo "[CANCELLED] SDK setup cancelled."; exit 1 ;;
 esac
 
