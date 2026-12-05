@@ -47,17 +47,30 @@ select_project(){
     mkdir -p "$ROOT/tmp" || { echo "[ERROR] Cannot create AIAB temporary directory: $ROOT/tmp"; return 1; }
     zip_list="$ROOT/tmp/zip-list-$$.txt"
     zip_error="$ROOT/tmp/zip-error-$$.txt"
-    if ! unzip -tq "$zip_file" >/dev/null 2>"$zip_error"; then
-      echo "[ERROR] Cannot read or validate the selected ZIP: $zip_file"
-      if grep -qiE 'permission denied|operation not permitted|cannot open' "$zip_error"; then
-        echo "[FIX] Android has not granted Termux access to this Download file."
-        echo "Run this command in Termux, tap Allow in the Android permission popup:"
+    if [ ! -r "$zip_file" ]; then
+      echo "[ERROR] ZIP file is not readable by Termux: $zip_file"
+      echo "[FIX] Grant storage permission, then retry: termux-setup-storage"
+      return 1
+    fi
+    if [ ! -s "$zip_file" ]; then
+      echo "[ERROR] ZIP file is empty (0 bytes): $zip_file"
+      return 1
+    fi
+    # unzip may write diagnostics to stdout OR stderr depending on its build.
+    # Capture both streams so the user sees the original technical failure.
+    if ! unzip -tq "$zip_file" >"$zip_error" 2>&1; then
+      echo "[ERROR] ZIP integrity/read test failed: $zip_file"
+      echo "========== ZIP TECHNICAL OUTPUT =========="
+      if [ -s "$zip_error" ]; then cat "$zip_error"; else echo "[No diagnostic text was emitted by unzip.]"; fi
+      echo "========== END ZIP TECHNICAL OUTPUT =========="
+      if grep -qiE 'permission denied|operation not permitted|cannot open|access denied|failed to open' "$zip_error"; then
+        echo "[FIX] This looks like Android shared-storage access. Run:"
         echo "  termux-setup-storage"
-        echo "Then check the file and retry:"
-        echo "  ls -lh \"$HOME/storage/downloads/$(basename "$zip_file")\""
+        echo "Then tap Allow and retry."
+      elif grep -qiE 'end-of-central-directory|not a zipfile|invalid.*zip|unexpected end|short read|corrupt' "$zip_error"; then
+        echo "[FIX] ZIP may be incomplete or corrupted. Re-download/export the ZIP and check its size."
       else
-        echo "[DETAIL] ZIP may be damaged, incomplete, or not a valid ZIP archive."
-        sed -n '1,3p' "$zip_error"
+        echo "[INFO] Technical output above contains the original unzip error; use it to diagnose the file/path."
       fi
       rm -f "$zip_list" "$zip_error"
       return 1
