@@ -6,7 +6,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
+# Configure Android SDK paths, Java and sdkmanager PATH for Termux.
+bash "$SCRIPT_DIR/setup-android-sdk-env.sh"
+
 SDK_ROOT="${ANDROID_HOME:-$HOME/android-sdk}"
+export ANDROID_HOME="$SDK_ROOT" ANDROID_SDK_ROOT="$SDK_ROOT"
+export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$PATH"
 mkdir -p "$SDK_ROOT" "$ROOT/downloads" "$ROOT/tmp"
 
 if [ "$#" -eq 0 ]; then
