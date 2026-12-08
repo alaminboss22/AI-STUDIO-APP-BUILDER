@@ -12,6 +12,8 @@ fi
 
 # Repair required Termux packages before Gradle/npm work begins.
 bash "$SCRIPT_DIR/ensure-termux-packages.sh"
+# Configure SDK/JDK environment and expose sdkmanager on PATH.
+bash "$SCRIPT_DIR/setup-android-sdk-env.sh"
 # Recover broken Termux-native AAPT2 runtime before Gradle configuration.
 bash "$SCRIPT_DIR/repair-termux-aapt2.sh"
 
